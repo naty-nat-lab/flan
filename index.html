@@ -88,8 +88,10 @@ nav button.on{background:#fffdf7;border:2px solid var(--line);color:var(--ink);f
 .due.late{background:#fbd9cf;color:#a3401f}
 .due.soon{background:#ffe9a8;color:#7a5200}
 .due.none{background:#f3ede3;color:#b49a7a}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.cal i{font-style:normal;font-size:12px;font-weight:800;text-align:center;border-radius:10px;padding:7px 0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal i{font-style:normal;font-size:11px;font-weight:800;text-align:center;border-radius:999px;padding:5px 0}
+.g-key{font-size:12px;font-weight:700;color:var(--caramel2);display:flex;align-items:center;gap:5px}.g-key .key{margin-left:6px}
+.g-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:2px 0 12px;padding-bottom:12px;border-bottom:1px solid #f6e3c8}.g-stats b{display:block;font-size:20px}.g-stats span{font-size:12px;font-weight:700;color:var(--caramel2)}.g-stats div+div{border-left:1px solid #f6e3c8}
 .cal i.n{background:#cfe8c3;color:#2f6a2b}.cal i.s{background:var(--custard2);color:var(--caramel2)}.cal i.f{background:#f7f1e6;color:#cdbb9f}
 .cal i.t{outline:2px solid var(--caramel);outline-offset:1px}
 .key{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:4px}.key.n{background:#cfe8c3}.key.s{background:var(--custard2)}
@@ -225,7 +227,7 @@ h2{scroll-margin-top:70px}
     <div class="card" id="b-glance"></div>
     <div class="card" id="b-wedding"></div>
     <h2>Everyday spending</h2>
-    <p class="muted hidden sub" id="b-lean">Until February your weekly allowance is the whole budget, so this just shows where the money went.</p>
+    <p class="muted hidden sub" id="b-lean">Until February the allowance is your budget. This shows where it went.</p>
     <div class="card" id="b-cats"></div>
     <h2>Spent per card</h2>
     <div class="card" id="b-acct"></div>
@@ -355,6 +357,7 @@ h2{scroll-margin-top:70px}
     <input type="file" id="s-import" accept="application/json" class="hidden">
   </div>
   <button class="wide" id="s-save">Save settings</button>
+  <p class="muted" id="s-ver" style="text-align:center;margin-top:12px"></p>
 </section>
 
 <nav id="nav">
@@ -438,6 +441,8 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
+const APP_VERSION = 33;
+document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
   const doneIds = (S.upcoming || []).filter(u => u.done).map(u => u.id);
@@ -895,14 +900,13 @@ function renderBudget(){
   $('b-bar').style.width = (total ? Math.max(0, Math.min(100, (total - spentAll) / total * 100)) : 0) + '%';
   { const w = S.wedding, wp = w.goal ? Math.min(100, w.saved / w.goal * 100) : 0; $('b-wedding').classList.toggle('hidden', !w.goal); $('b-wedding').innerHTML = '<div class="row"><b style="font-weight:700">Wedding savings</b><span><b>'+eur(w.saved)+'</b> <span class="muted">of '+eur(w.goal)+'</span></span></div><div class="bar" style="height:8px;margin-top:8px"><i style="width:'+wp+'%"></i></div>'; }
   const g = monthGlance();
-  $('b-glance').innerHTML = '<div class="row" style="margin-bottom:10px"><b>This month at a glance</b><span class="muted">day '+g.elapsed+'</span></div>'+
-    '<div class="grid3" style="margin-bottom:12px">'+
-    '<div class="stat" style="background:#e9f4e3"><span class="muted">No-spend days</span><b style="color:#3d7a3a">'+g.noSpend+'</b></div>'+
-    '<div class="stat" style="background:'+(g.impulse ? '#fbe3dc' : '#e9f4e3')+'"><span class="muted">Impulse spend</span><b style="color:'+(g.impulse ? '#a3401f' : '#3d7a3a')+'">'+g.impulse+'%</b></div>'+
-    '<div class="stat"><span class="muted">Logged</span><b>'+eur(g.total)+'</b></div></div>'+
+  $('b-glance').innerHTML = '<div class="row" style="margin-bottom:10px"><b>This month</b><span class="g-key"><i class="key n"></i>no spend <i class="key s"></i>spent</span></div>'+
+    '<div class="g-stats">'+
+    '<div><b style="color:#3d7a3a">'+g.noSpend+'</b><span>no-spend days</span></div>'+
+    '<div><b style="color:'+(g.impulse ? '#a3401f' : '#3d7a3a')+'">'+g.impulse+'%</b><span>impulse (slips)</span></div>'+
+    '<div><b>'+eur(g.total)+'</b><span>logged</span></div></div>'+
     '<div class="cal">'+g.days.map(d => '<i class="'+(d.future?'f':d.spent?'s':'n')+(d.today?' t':'')+'" title="'+d.n+'">'+d.n+'</i>').join('')+'</div>'+
-    '<div class="row" style="margin-top:8px;font-size:12px;font-weight:700;color:var(--caramel2);justify-content:flex-start;gap:14px"><span><i class="key n"></i> no spend</span><span><i class="key s"></i> spent</span></div>'+
-    '<p class="muted" style="margin-top:8px">Impulse spend = slips as a share of everything you logged this month'+(g.slips ? ' ('+eur(g.slips)+')' : '')+'.</p>';
+    '';
   const paid = S.billsPaid[mk] || [];
   const notTicked = activeBills().filter(b => !paid.includes(b.id));
   const lateB = billRows().find(b => b.state === 'late');
@@ -1333,7 +1337,9 @@ $('s-import').addEventListener('change', async (e) => {
 $('nav-flan').innerHTML = miniSvg(24);
 pullSetup(false);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullSetup(false); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }).catch(() => {});
+// When a newer version takes over, reload once so the new screens show straight away.
+if ('serviceWorker' in navigator) { let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloaded) return; reloaded = true; location.reload(); }); }
 </script>
 </body>
 </html>
