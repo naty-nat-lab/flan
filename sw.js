@@ -1,5 +1,5 @@
 // Flan offline cache. Bump VERSION when you upload a new index.html.
-const VERSION = 'flan-v34';
+const VERSION = 'flan-v35';
 const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './fonts/fredoka.woff2'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

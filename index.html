@@ -133,6 +133,7 @@ h2{scroll-margin-top:70px}
 .h-flan{margin:8px 0 0}.h-flan .flan-face{width:60px;height:60px;border-radius:18px}.h-flan .flan-face svg{width:48px;height:48px}.h-flan .bubble{font-size:15px;padding:10px 13px}
 .h-hero{position:relative;margin-top:46px;padding:22px 20px 20px}
 .h-tail{position:absolute;left:34px;bottom:-34px;z-index:0;transform:rotate(-8deg);transform-origin:8px 2px;animation:flick 4s ease-in-out infinite}
+.fold summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:28px}.fold summary b{flex:1;font-weight:800}.fold summary .chev{color:var(--accent);transition:transform .2s}.fold[open] summary .chev{transform:rotate(180deg)}
 @keyframes flick{0%,80%,100%{transform:rotate(-8deg)}88%{transform:rotate(6deg)}}
 @media (prefers-reduced-motion:reduce){.h-tail{animation:none}}
 .h-pockets{display:flex;gap:8px;margin:28px 0 18px;position:relative;z-index:1}
@@ -230,12 +231,11 @@ h2{scroll-margin-top:70px}
       <div class="bar"><i id="b-bar"></i></div>
     </div>
     <div class="card" id="b-glance"></div>
-    <div class="card" id="b-wedding"></div>
-    <h2>Everyday spending</h2>
-    <p class="muted hidden sub" id="b-lean">Until February the allowance is your budget. This shows where it went.</p>
+    <h2>Where it went</h2>
+    <p class="muted hidden sub" id="b-lean"></p>
     <div class="card" id="b-cats"></div>
-    <h2>Spent per card</h2>
-    <div class="card" id="b-acct"></div>
+    <details class="card fold" id="b-acct-fold"><summary><b>Spent per card</b><span class="muted" id="b-acct-sum"></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div id="b-acct" style="margin-top:12px"></div></details>
+    <div class="card" id="b-wedding"></div>
   </div>
 
   <div data-bsec="bills">
@@ -446,7 +446,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 34;
+const APP_VERSION = 35;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -894,7 +894,7 @@ function renderBudget(){
     total += budget; spentAll += spent;
     const pct = budget ? Math.min(100, spent / budget * 100) : 0;
     return '<div style="padding:10px 0;border-bottom:1px solid #f6e3c8"><div class="row"><b style="font-weight:700">'+esc(c.name)+'</b><span class="muted"><b style="color:var(--ink);font-size:16px">'+eur(budget - spent)+'</b> left of '+eur(budget)+'</span></div><div class="bar" style="height:8px;margin-top:6px"><i class="'+(pct>=80?'warn':'')+'" style="width:'+pct+'%"></i></div></div>';
-  }).filter(x => x !== null).sort((x,y) => ((y && y.v) || 0) - ((x && x.v) || 0)).map(x => typeof x === 'string' ? x : x.h).join('') || '<p class="muted" style="padding:10px 0;border-bottom:1px solid #f6e3c8">Nothing logged yet this month.</p>') + '<div style="padding:10px 0"><div class="row"><b style="font-weight:700">Fun fund (pocket)</b><b>'+eur(pocketBalance('fun'))+'</b></div><p class="muted">Saved up first, then spent.</p></div>';
+  }).filter(x => x !== null).sort((x,y) => ((y && y.v) || 0) - ((x && x.v) || 0)).map(x => typeof x === 'string' ? x : x.h).join('') || '<p class="muted" style="padding:10px 0;border-bottom:1px solid #f6e3c8">Nothing logged yet this month.</p>') ;
   if (lean) {
     let wk = mondayOf(first); total = 0; const allowSpent = sum(monthSpends.filter(e => e.pocket === 'allowance'));
     while (wk < nextFirst) { if (wk >= first) total += weeklyAmount(wk); wk = new Date(wk.getTime() + 7*86400000); }
@@ -910,7 +910,7 @@ function renderBudget(){
     '<div><b style="color:#3d7a3a">'+g.noSpend+'</b><span>no-spend days</span></div>'+
     '<div><b style="color:'+(g.impulse ? '#a3401f' : '#3d7a3a')+'">'+g.impulse+'%</b><span>impulse (slips)</span></div>'+
     '<div><b>'+eur(g.total)+'</b><span>logged</span></div></div>'+
-    '<div class="cal">'+g.days.map(d => '<i class="'+(d.future?'f':d.spent?'s':'n')+(d.today?' t':'')+'" title="'+d.n+'">'+d.n+'</i>').join('')+'</div>'+
+    '<div class="cal">'+g.days.filter(d => d.n <= Math.ceil(g.elapsed / 7) * 7).map(d => '<i class="'+(d.future?'f':d.spent?'s':'n')+(d.today?' t':'')+'" title="'+d.n+'">'+d.n+'</i>').join('')+'</div>'+
     '';
   const paid = S.billsPaid[mk] || [];
   const notTicked = activeBills().filter(b => !paid.includes(b.id));
@@ -926,6 +926,7 @@ function renderBudget(){
   rows.sort((x,y) => y.v - x.v);
   const maxV = rows.length ? rows[0].v : 0;
   const onCredit = rows.filter(r => r.a.credit).reduce((t,r) => t + r.v, 0);
+  $('b-acct-sum').textContent = rows.length ? (onCredit ? eur(onCredit) + ' on credit' : rows.length + (rows.length === 1 ? ' card' : ' cards')) : '';
   $('b-acct').innerHTML = rows.length ? rows.map(r => '<div class="acct-row">'+cardIco(r.a)+'<div><div class="row" style="margin-bottom:5px"><b style="font-weight:700;font-size:14px">'+esc(r.a.name)+'</b><b>'+eur(r.v)+'</b></div><div class="bar"><i style="width:'+(r.v/maxV*100)+'%;background:'+r.a.color+'"></i></div></div></div>').join('') +
     (onCredit ? '<p class="muted" style="margin-top:6px">'+eur(onCredit)+' of this went on the credit card. It shows up on the next card bill.</p>' : '')
     : '<p class="muted">Nothing logged this month yet. Pick a card when you log a spend and it shows up here.</p>';
