@@ -704,7 +704,11 @@ function renderHome(){
     '</div>'
   ).join('') + (recentAll.length > 4 ? '<button class="linkbtn" data-go="history" style="margin:8px auto 0">+ '+(recentAll.length-4)+' more this week</button>' : '') : '<div style="text-align:center;padding:8px 0"><svg width="96" height="70" viewBox="0 10 110 84" role="img" aria-label="Flan asleep"><text x="86" y="30" font-size="14" font-weight="800" fill="#b5834a">z</text><text x="96" y="20" font-size="10" font-weight="800" fill="#c9995e">z</text><path d="M24 50 Q20 28 30 26 Q38 28 44 40 Z" fill="#a8652b"/><path d="M76 50 Q80 28 70 26 Q62 28 56 40 Z" fill="#a8652b"/><path d="M10 88 Q8 60 26 46 Q50 32 74 46 Q92 60 90 88 Q50 94 10 88 Z" fill="#ffe08a"/><path d="M26 46 Q50 32 74 46 Q77 54 70 52 Q66 60 60 53 Q55 59 50 52 Q44 59 39 53 Q33 59 30 52 Q24 56 26 46 Z" fill="#a8652b"/><path d="M32 68 Q38 72 44 68" fill="none" stroke="#3b2412" stroke-width="2.6" stroke-linecap="round"/><path d="M56 68 Q62 72 68 68" fill="none" stroke="#3b2412" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="28" cy="76" rx="6" ry="3.2" fill="#f6a6a0"/><ellipse cx="72" cy="76" rx="6" ry="3.2" fill="#f6a6a0"/></svg><p style="font-weight:800">Nothing logged this week</p><p class="muted">Flan is napping. Log something and he\u2019ll wake up.</p></div>';
 }
-const catName = (id) => (CATS.find(c => c.id === id) || {}).name || '';
+const BILL_CAT = {id:'bills', name:'Bills'};
+const catName = (id) => (CATS.concat([BILL_CAT]).find(c => c.id === id) || {}).name || '';
+// Bills ticked as paid log a spend, but they are fixed costs: kept out of no-spend days, impulse % and everyday budgets.
+const isBillSpend = (e) => !!e.bill;
+const logsSpend = (b) => b && b.kind !== 'savings' && b.kind !== 'investing';
 const pocketName = (id) => (POCKETS.find(p => p.id === id) || {}).name || '';
 
 // ---------- automatic refunds ----------
@@ -841,7 +845,7 @@ function renderSalaryOut(){
 // ---------- this month at a glance ----------
 function monthGlance(){
   const t = today(), first = new Date(t.getFullYear(), t.getMonth(), 1), dim = new Date(t.getFullYear(), t.getMonth()+1, 0).getDate();
-  const spends = spendsIn(e => { const d = parseYmd(e.date); return d >= first && d <= t; });
+  const spends = spendsIn(e => { const d = parseYmd(e.date); return !isBillSpend(e) && d >= first && d <= t; });
   const spendDays = new Set(spends.map(e => e.date));
   const days = Array.from({length:dim}, (_, i) => { const d = new Date(t.getFullYear(), t.getMonth(), i+1); const k = ymd(d); return {n:i+1, future:d > t, spent:spendDays.has(k), today:k === ymd(t)}; });
   const elapsed = t.getDate(), noSpend = days.filter(d => !d.future && !d.spent).length;
@@ -864,7 +868,7 @@ function renderBudget(){
   $('b-lean').classList.toggle('hidden', !lean);
   $('b-cats').innerHTML = (CATS.filter(c => c.id !== 'fun').map(c => {
     const budget = lean ? 0 : (S.budgets[c.id] || 0), spent = sum(monthSpends.filter(e => e.category === c.id));
-    if (lean) { spentAll += spent; return spent ? {v:spent, h:'<div style="padding:10px 0;border-bottom:1px solid #f6e3c8"><div class="row"><b style="font-weight:700">'+esc(c.name)+'</b><b>'+eur(spent)+'</b></div><div class="bar" style="height:6px;margin-top:6px"><i style="width:'+Math.min(100, spent / Math.max(1, sum(monthSpends.filter(e => e.category !== 'fun'))) * 100)+'%"></i></div></div>'} : null; }
+    if (lean) { spentAll += spent; return spent ? {v:spent, h:'<div style="padding:10px 0;border-bottom:1px solid #f6e3c8"><div class="row"><b style="font-weight:700">'+esc(c.name)+'</b><b>'+eur(spent)+'</b></div><div class="bar" style="height:6px;margin-top:6px"><i style="width:'+Math.min(100, spent / Math.max(1, sum(monthSpends.filter(e => e.category !== 'fun' && !isBillSpend(e)))) * 100)+'%"></i></div></div>'} : null; }
     total += budget; spentAll += spent;
     const pct = budget ? Math.min(100, spent / budget * 100) : 0;
     return '<div style="padding:10px 0;border-bottom:1px solid #f6e3c8"><div class="row"><b style="font-weight:700">'+esc(c.name)+'</b><span class="muted"><b style="color:var(--ink);font-size:16px">'+eur(budget - spent)+'</b> left of '+eur(budget)+'</span></div><div class="bar" style="height:8px;margin-top:6px"><i class="'+(pct>=80?'warn':'')+'" style="width:'+pct+'%"></i></div></div>';
@@ -1077,7 +1081,7 @@ function openEditEntry(id){
   openEdit('<h2 style="margin-top:0">Edit '+(isSpend ? 'spend' : e.type === 'deposit' ? 'top-up' : 'entry')+'</h2>'+
     '<div class="grid2"><div><label for="e-amt">Amount (\u20ac)</label><input id="e-amt" inputmode="decimal" value="'+e.amount+'"></div><div><label for="e-date">Date</label><input id="e-date" type="date" value="'+e.date+'"></div></div>'+
     '<label for="e-pocket">Pocket</label><select id="e-pocket">'+opt([{id:'', name:'No pocket'}].concat(POCKETS), e.pocket||'')+'</select>'+
-    (isSpend ? '<label for="e-cat">Category</label><select id="e-cat">'+opt([{id:'', name:'None'}].concat(CATS), e.category||'')+'</select>'+
+    (isSpend ? '<label for="e-cat">Category</label><select id="e-cat">'+opt([{id:'', name:'None'}].concat(CATS, [BILL_CAT]), e.category||'')+'</select>'+
       '<label for="e-paid">Paid with</label><select id="e-paid">'+opt([{id:'', name:'Not tagged'}].concat(accounts().filter(a => !a.savings)), e.paidWith||'')+'</select>' : '')+
     '<label for="e-note">Note</label><input id="e-note" value="'+esc(e.note||'')+'">'+
     (isSpend ? '<label style="display:flex;align-items:center;gap:10px;font-weight:700"><input type="checkbox" id="e-slip" style="width:24px;min-height:24px;height:24px"'+(e.slip?' checked':'')+'> This was a slip</label>' : '')+
@@ -1114,7 +1118,7 @@ function saveEditBill(){
   if (dd >= 1 && dd <= 31) { S.billEdits = S.billEdits || {}; S.billEdits[id] = Object.assign(S.billEdits[id] || {}, {due:dd}); }
   save(); closeEdit(); toast('Bill updated'); renderBudget();
 }
-// ---------- bills that log a spend when ticked (bills with a pocket, e.g. Health) ----------
+// ---------- every spending bill logs a spend when ticked (savings transfers just tick) ----------
 let payingBill = null;
 function openPayBill(b){
   payingBill = b.id;
@@ -1124,7 +1128,7 @@ function openPayBill(b){
     '<label for="pb-paid">Paid with</label><select id="pb-paid">'+opt(accounts().filter(a => !a.savings), b.account || defaultAcct(b.pocket))+'</select>'+
     '<label for="pb-refund">Money back?</label><select id="pb-refund">'+opt([{id:'none', name:'No'}].concat(refundRules()), rule)+'</select>'+
     '<p class="muted" id="pb-calc" style="margin-top:6px"></p>'+
-    '<p class="muted" style="margin-top:6px">Logs a '+esc(pocketName(b.pocket))+' spend and ticks the bill. Change the amount if it was different this time.</p>'+
+    '<p class="muted" style="margin-top:6px">'+(b.pocket ? 'Logs a '+esc(pocketName(b.pocket))+' spend' : 'Logs it as a bill spend')+' and ticks the bill. Change the amount if it was different this time.</p>'+
     '<div class="grid2" style="margin-top:14px"><button class="ghost" data-editclose="1">Cancel</button><button data-paybill="1">Paid \u2713</button></div>'+
     '<button class="small ghost wide" data-payonly="1" style="margin-top:10px">Just tick it, don\u2019t log a spend</button>');
   const upd = () => { const a = num($('pb-amt').value), r = $('pb-refund').value; const pts = isFinite(a) && a > 0 && r !== 'none' ? refundParts(r, a) : []; $('pb-calc').textContent = pts.length ? 'Expect ' + eur(pts.reduce((t,x) => t + x.amount, 0)) + ' back' + (pts.length > 1 ? ' (' + pts.map(x => (x.from || 'refund') + ' ' + eur(x.amount)).join(' + ') + ')' : '') : ''; };
@@ -1135,7 +1139,7 @@ function savePayBill(log){
   const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
   if (log) {
     const a = num($('pb-amt').value); if (!isFinite(a) || a <= 0) { toast('Type an amount'); return; }
-    const ent = {id:uid(), date:$('pb-date').value || ymd(today()), type:'spend', amount:Math.round(a*100)/100, pocket:b.pocket, category:b.category || b.pocket, note:b.name, slip:false, paidWith:$('pb-paid').value};
+    const ent = {id:uid(), date:$('pb-date').value || ymd(today()), type:'spend', amount:Math.round(a*100)/100, pocket:b.pocket || '', category:b.category || b.pocket || 'bills', note:b.name, slip:false, paidWith:$('pb-paid').value, bill:b.id};
     S.entries.push(ent); S.entries.sort((x,y) => x.date.localeCompare(y.date));
     const r = $('pb-refund').value; if (r && r !== 'none') addRefundsFor(ent, r);
     S.billEntries = S.billEntries || {}; (S.billEntries[mk] = S.billEntries[mk] || {})[b.id] = ent.id;
@@ -1197,7 +1201,7 @@ document.addEventListener('click', (ev) => {
   if (d.bill) {
     const mk = monthKey(today()); const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
     const i = p.indexOf(d.bill), b = effBills(mk).find(x => x.id === d.bill);
-    if (i < 0 && b && b.pocket) return openPayBill(b);
+    if (i < 0 && logsSpend(b)) return openPayBill(b);
     if (i >= 0) { p.splice(i,1); unlogBill(mk, d.bill); } else p.push(d.bill);
     save(); return renderBudget();
   }
