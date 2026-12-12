@@ -126,6 +126,18 @@ h2{scroll-margin-top:70px}
 .nx:last-child{border-bottom:0}.nx .ic{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px}
 .nx small{display:block;font-size:12px;color:var(--caramel2);font-weight:600}.nx b{font-size:16px}.nx .chev{color:var(--line)}
 .nx.warn .ic{background:#fbd9cf}.nx.warn small{color:#a3401f}
+#v-home .h-top{margin-bottom:4px}
+.h-say{font-weight:700;color:var(--caramel2);line-height:1.35;margin:0 112px 0 2px;min-height:20px}
+.h-hero{position:relative;margin-top:30px;padding:22px 20px 20px}
+.h-pockets{display:flex;gap:8px;margin:4px 0 18px}
+.h-pockets .pk{flex:1;background:var(--white);border-radius:16px;padding:10px 12px;min-height:0;text-align:left;font-weight:600;color:var(--ink)}
+.h-pockets .pk + .pk{border-left:0;border-radius:16px}
+.h-pockets .pk b{font-size:17px;margin:1px 0 0}.h-pockets .pk i{display:none}
+.h-sec{font-size:12px;font-weight:800;color:var(--caramel2);text-transform:uppercase;letter-spacing:.05em;margin:0 4px 6px}
+.h-next{background:var(--white);border-radius:20px;padding:0 16px}
+.h-next .nx{min-height:56px;grid-template-columns:1fr auto 14px}.h-next .nx .ic{display:none}
+.h-foot{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;color:var(--caramel2);font-size:13px;font-weight:700;min-height:44px;padding:0 4px;margin-top:8px}
+.h-foot b{color:var(--ink)}
 .progress .prow{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--caramel2);margin-top:10px}.progress .prow b{color:var(--ink)}
 .icon-btn{width:44px;height:44px;border-radius:14px;background:var(--white);color:var(--caramel);padding:0;display:flex;align-items:center;justify-content:center;min-height:44px}
 </style>
@@ -134,28 +146,22 @@ h2{scroll-margin-top:70px}
 
 <!-- HOME -->
 <section id="v-home">
-  <div class="row">
-    <div><p class="muted" id="h-week"></p><h1 id="h-hi">Hi</h1></div>
+  <div class="row h-top">
+    <h1 id="h-hi">Hi</h1>
     <button class="icon-btn" aria-label="Settings" data-go="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
-  <div class="flan">
-    <div class="flan-face" id="h-flan-face"></div>
-    <div class="bubble" id="h-flan"></div>
-  </div>
-  <div class="hero" style="position:relative;margin-top:44px">
-    <svg width="96" height="57" viewBox="10 14 80 48" style="position:absolute;right:22px;top:-54px" role="img" aria-label="Flan peeking over the card"><path d="M24 44 Q20 22 30 20 Q38 22 44 34 Z" fill="#a8652b"/><path d="M76 44 Q80 22 70 20 Q62 22 56 34 Z" fill="#a8652b"/><path d="M28 38 Q27 27 31 26 Q35 28 38 34 Z" fill="#f6a6a0"/><path d="M72 38 Q73 27 69 26 Q65 28 62 34 Z" fill="#f6a6a0"/><path d="M14 60 Q16 46 26 40 Q50 24 74 40 Q84 46 86 60 Z" fill="#ffe08a"/><path d="M26 40 Q50 24 74 40 Q77 49 70 47 Q68 54 62 48 Q57 53 52 47 Q46 54 41 48 Q35 54 31 47 Q24 51 26 40 Z" fill="#a8652b"/><ellipse cx="39" cy="55" rx="4.6" ry="5.2" fill="#3b2412"/><ellipse cx="61" cy="55" rx="4.6" ry="5.2" fill="#3b2412"/><circle cx="40.8" cy="52.8" r="1.9" fill="#fff"/><circle cx="62.8" cy="52.8" r="1.9" fill="#fff"/><ellipse cx="32" cy="58" rx="7" ry="3.6" fill="#fff3cc"/><ellipse cx="68" cy="58" rx="7" ry="3.6" fill="#fff3cc"/></svg>
-    <p style="font-weight:700;color:var(--caramel)">Allowance left this week</p>
+  <p class="h-say" id="h-flan"></p>
+  <div class="hero h-hero">
+    <svg width="96" height="57" viewBox="10 14 80 48" style="position:absolute;right:18px;top:-50px" role="img" aria-label="Flan peeking over the card"><path d="M24 44 Q20 22 30 20 Q38 22 44 34 Z" fill="#a8652b"/><path d="M76 44 Q80 22 70 20 Q62 22 56 34 Z" fill="#a8652b"/><path d="M28 38 Q27 27 31 26 Q35 28 38 34 Z" fill="#f6a6a0"/><path d="M72 38 Q73 27 69 26 Q65 28 62 34 Z" fill="#f6a6a0"/><path d="M14 60 Q16 46 26 40 Q50 24 74 40 Q84 46 86 60 Z" fill="#ffe08a"/><path d="M26 40 Q50 24 74 40 Q77 49 70 47 Q68 54 62 48 Q57 53 52 47 Q46 54 41 48 Q35 54 31 47 Q24 51 26 40 Z" fill="#a8652b"/><ellipse cx="39" cy="55" rx="4.6" ry="5.2" fill="#3b2412"/><ellipse cx="61" cy="55" rx="4.6" ry="5.2" fill="#3b2412"/><circle cx="40.8" cy="52.8" r="1.9" fill="#fff"/><circle cx="62.8" cy="52.8" r="1.9" fill="#fff"/><ellipse cx="32" cy="58" rx="7" ry="3.6" fill="#fff3cc"/><ellipse cx="68" cy="58" rx="7" ry="3.6" fill="#fff3cc"/></svg>
+    <p class="hero-label">Left to spend this week</p>
     <p class="big" id="h-left"></p>
     <p class="muted" id="h-of" style="color:var(--caramel);margin-bottom:12px"></p>
     <div class="bar" style="position:relative;overflow:visible"><i id="h-bar"></i><span id="h-rider" style="position:absolute;top:-9px"></span></div>
+    <button class="wide" data-go="log" style="margin-top:18px">+ Log a spend</button>
   </div>
-  <button class="wide" data-go="log" style="margin-bottom:6px">+ Log a spend</button>
-  <button class="linkbtn" id="h-paste">or paste an amount you copied</button>
-  <div class="card pockets" id="h-pockets"></div>
-  <div class="card" id="h-next"></div>
-  <div class="row sec-head"><h2>This week</h2><button class="linkbtn" data-go="history">All entries ›</button></div>
-  <div class="card" id="h-recent"></div>
-  <div class="card progress" id="h-progress"></div>
+  <div class="h-pockets" id="h-pockets"></div>
+  <div id="h-next"></div>
+  <button class="h-foot" data-go="history" id="h-foot"></button>
 </section>
 
 <!-- LOG -->
@@ -207,6 +213,7 @@ h2{scroll-margin-top:70px}
       <div class="bar"><i id="b-bar"></i></div>
     </div>
     <div class="card" id="b-glance"></div>
+    <div class="card" id="b-wedding"></div>
     <h2>Everyday spending</h2>
     <p class="muted hidden sub" id="b-lean">Until February your weekly allowance is the whole budget, so this just shows where the money went.</p>
     <div class="card" id="b-cats"></div>
@@ -610,7 +617,7 @@ function showFlan(prefix, said){
   const wrap = $(prefix+'-flan-wrap');
   if (!said) { if (wrap) wrap.classList.add('hidden'); return; }
   if (wrap) wrap.classList.remove('hidden');
-  $(prefix+'-flan-face').innerHTML = flanSvg(said.mood);
+  if ($(prefix+'-flan-face')) $(prefix+'-flan-face').innerHTML = flanSvg(said.mood);
   $(prefix+'-flan').textContent = said.text;
 }
 function waitDay(it){ return daysBetween(parseYmd(it.start), today()); }
@@ -666,7 +673,6 @@ function readyItems(){ return S.waitlist.filter(it => daysBetween(parseYmd(it.st
 function renderHome(){
   const mon = mondayOf(today());
   $('h-hi').textContent = S.name ? 'Hi ' + S.name : 'Hi there';
-  $('h-week').textContent = 'Week of ' + mon.toLocaleDateString('en-GB', {day:'numeric', month:'short'});
   showFlan('h', flanSays());
   const week = weeklyAmount(mon), left = allowanceLeft();
   $('h-left').textContent = eur(left);
@@ -693,16 +699,10 @@ function renderHome(){
   if (pend.length) rows.push(nxRow({icon:'\ud83d\udcb8', bg:'#e6eefb', title:'Money coming back', sub:pend.length+(pend.length === 1 ? ' refund' : ' refunds')+' pending', amt:eur(pend.reduce((t,r) => t + r.expected, 0)), attrs:'data-go="budget" data-tab="refunds"'}));
   const nextUp = open.find(u => u.date >= t0);
   if (nextUp && rows.length < 4) rows.push(nxRow({icon:'\ud83d\udcc5', title:nextUp.name.length > 38 ? nextUp.name.slice(0,36)+'\u2026' : nextUp.name, sub:shortDate(nextUp.date), amt:nextUp.amount ? eur(nextUp.amount) : '', attrs:'data-go="timeline"'}));
-  $('h-next').classList.toggle('hidden', !rows.length);
-  $('h-next').innerHTML = '<p class="muted" style="font-weight:800;margin-bottom:2px">Up next</p>' + rows.slice(0,4).join('');
-  const w = S.wedding, wp = w.goal ? Math.min(100, w.saved / w.goal * 100) : 0;
-  $('h-progress').innerHTML = (w.goal ? '<div class="row"><span class="muted" style="font-weight:700">Wedding savings</span><span><b>'+eur(w.saved)+'</b> <span class="muted">of '+eur(w.goal)+'</span></span></div><div class="bar" style="height:8px;margin-top:8px"><i style="width:'+wp+'%"></i></div>' : '')+
-    '<div class="prow"><span>Not spent <b>'+eur(sum(S.entries.filter(e => e.type === 'saved')))+'</b></span><span>Slips <b>'+eur(sum(S.entries.filter(e => e.slip)))+'</b></span><span>Streak <b>'+streakDays()+' d</b></span></div>';
-  const recentAll = S.entries.filter(e => (e.type === 'spend' || e.type === 'saved' || e.type === 'moved') && inWeek(e, mon)).slice().reverse(), recent = recentAll.slice(0,4);
-  $('h-recent').innerHTML = recent.length ? recent.map(e =>
-    '<div class="entry"><button class="entry-btn" data-edit="'+e.id+'" aria-label="Edit entry"><span>'+esc(e.note || catName(e.category) || 'Spend')+(() => { const sub = (e.type==='saved'?'kept':e.type==='moved'?'moved out of '+pocketName(e.pocket):pocketName(e.pocket)) + (e.slip?' \u00b7 slip':''); const ch = e.paidWith && acct(e.paidWith) ? acctChip(e.paidWith) : ''; return (sub || ch) ? '<br><span class="muted" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">'+esc(sub)+(sub && ch ? ' \u00b7 ' : '')+ch+'</span>' : ''; })()+'</span></button><span style="font-weight:800" class="'+(e.type==='saved'?'plus':'')+'">'+(e.type==='saved'?'+'+eur(e.amount)+' saved':'−'+eur(e.amount))+'</span>'+
-    '</div>'
-  ).join('') + (recentAll.length > 4 ? '<button class="linkbtn" data-go="history" style="margin:8px auto 0">+ '+(recentAll.length-4)+' more this week</button>' : '') : '<div style="text-align:center;padding:8px 0"><svg width="96" height="70" viewBox="0 10 110 84" role="img" aria-label="Flan asleep"><text x="86" y="30" font-size="14" font-weight="800" fill="#b5834a">z</text><text x="96" y="20" font-size="10" font-weight="800" fill="#c9995e">z</text><path d="M24 50 Q20 28 30 26 Q38 28 44 40 Z" fill="#a8652b"/><path d="M76 50 Q80 28 70 26 Q62 28 56 40 Z" fill="#a8652b"/><path d="M10 88 Q8 60 26 46 Q50 32 74 46 Q92 60 90 88 Q50 94 10 88 Z" fill="#ffe08a"/><path d="M26 46 Q50 32 74 46 Q77 54 70 52 Q66 60 60 53 Q55 59 50 52 Q44 59 39 53 Q33 59 30 52 Q24 56 26 46 Z" fill="#a8652b"/><path d="M32 68 Q38 72 44 68" fill="none" stroke="#3b2412" stroke-width="2.6" stroke-linecap="round"/><path d="M56 68 Q62 72 68 68" fill="none" stroke="#3b2412" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="28" cy="76" rx="6" ry="3.2" fill="#f6a6a0"/><ellipse cx="72" cy="76" rx="6" ry="3.2" fill="#f6a6a0"/></svg><p style="font-weight:800">Nothing logged this week</p><p class="muted">Flan is napping. Log something and he\u2019ll wake up.</p></div>';
+  const urgent = rows.filter(r => r.indexOf('nx warn') >= 0), show = (urgent.length ? urgent : rows).slice(0,2);
+  $('h-next').innerHTML = show.length ? '<p class="h-sec">'+(urgent.length ? 'Needs you' : 'Up next')+'</p><div class="h-next">'+show.join('')+'</div>' : '';
+  const last = S.entries.filter(e => e.type === 'spend' && !e.bill).slice(-1)[0];
+  $('h-foot').innerHTML = '<span>Streak <b>'+streakDays()+' days</b> \u00b7 not spent <b>'+eur(sum(S.entries.filter(e => e.type === 'saved')))+'</b></span><span>All entries \u203a</span>';
 }
 const BILL_CAT = {id:'bills', name:'Bills'};
 const catName = (id) => (CATS.concat([BILL_CAT]).find(c => c.id === id) || {}).name || '';
@@ -881,6 +881,7 @@ function renderBudget(){
   $('b-left').textContent = eur(total - spentAll);
   $('b-of').textContent = 'of ' + eur(total) + (lean ? ' in weekly allowances this month' : ' for everyday spending');
   $('b-bar').style.width = (total ? Math.max(0, Math.min(100, (total - spentAll) / total * 100)) : 0) + '%';
+  { const w = S.wedding, wp = w.goal ? Math.min(100, w.saved / w.goal * 100) : 0; $('b-wedding').classList.toggle('hidden', !w.goal); $('b-wedding').innerHTML = '<div class="row"><b style="font-weight:700">Wedding savings</b><span><b>'+eur(w.saved)+'</b> <span class="muted">of '+eur(w.goal)+'</span></span></div><div class="bar" style="height:8px;margin-top:8px"><i style="width:'+wp+'%"></i></div>'; }
   const g = monthGlance();
   $('b-glance').innerHTML = '<div class="row" style="margin-bottom:10px"><b>This month at a glance</b><span class="muted">day '+g.elapsed+'</span></div>'+
     '<div class="grid3" style="margin-bottom:12px">'+
@@ -1228,7 +1229,7 @@ document.addEventListener('click', (ev) => {
 });
 
 $('l-amt').addEventListener('input', updateAfter);
-$('h-paste').addEventListener('click', async () => {
+if ($('h-paste')) $('h-paste').addEventListener('click', async () => {
   let v = NaN;
   try { const txt = await navigator.clipboard.readText(); const a = findAmounts(txt); v = a.length ? a[0] : num(txt); } catch (e) {}
   go('log');
