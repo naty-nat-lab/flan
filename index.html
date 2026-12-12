@@ -44,6 +44,8 @@ input,select{width:100%;font:inherit;font-size:16px;min-height:48px;border:2px s
 input.amount{border:0;background:transparent;text-align:center;font-size:44px;font-weight:800}
 .stat{background:var(--custard2);border-radius:18px;padding:12px;text-align:center}
 .stat b{display:block;font-size:20px;margin-top:4px}
+.stat{display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.stat > span.muted{min-height:34px;display:flex;align-items:center;justify-content:center;line-height:1.2;font-size:12px}
 .entry{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #f6e3c8}
 .entry:last-child{border-bottom:0}
 .plus{color:var(--good)}
@@ -103,11 +105,17 @@ nav button.on{background:#fffdf7;border:2px solid var(--line);color:var(--ink);f
 .lane{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}.lane .dot{width:12px;height:12px;border-radius:4px}
 .dest{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid #f6e3c8}.dest:last-child{border-bottom:0}
 details > summary::-webkit-details-marker{display:none}
-details[open] > summary .muted{display:none}
 .entry-btn{background:none;color:var(--ink);border-radius:0;min-height:0;padding:0;font-weight:600;font-size:16px;text-align:left;flex:1}
 .hist-day{font-size:13px;font-weight:800;color:var(--caramel2);margin:14px 0 4px}
 .editbtn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.7);color:var(--ink)}
 .bill.editing{outline:2px dashed var(--accent);outline-offset:-4px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--white);border-radius:18px;padding:4px;margin-bottom:14px;position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:5;box-shadow:0 2px 10px rgba(107,68,35,.08)}
+.seg button{min-height:40px;font-size:14px;border-radius:14px;background:transparent;color:var(--caramel2);padding:0}
+.seg button.on{background:var(--caramel);color:var(--cream)}
+.hero-label{font-weight:700;color:var(--caramel)}
+p.sub{margin:-2px 0 8px}
+h2{scroll-margin-top:70px}
+.row > b,.entry > b,.entry > span:not(:first-child),.refund b,.lane b,.dest > b,.check .amt{white-space:nowrap;flex-shrink:0}
 .icon-btn{width:44px;height:44px;border-radius:14px;background:var(--white);color:var(--caramel);padding:0;display:flex;align-items:center;justify-content:center;min-height:44px}
 </style>
 </head>
@@ -136,8 +144,8 @@ details[open] > summary .muted{display:none}
   </div>
   <div class="grid3" id="h-pockets" style="margin-bottom:12px"></div>
   <div class="card row" id="h-card" style="position:relative"></div>
-  <button class="card wide hidden" id="h-refunds" data-go="budget" style="display:block;text-align:left;color:var(--ink);font-weight:600;min-height:0;background:#eef3fb"></button>
-  <button class="card wide hidden" id="h-bills" data-go="budget" style="display:block;text-align:left;color:var(--ink);font-weight:600;min-height:0"></button>
+  <button class="card wide hidden" id="h-refunds" data-go="budget" data-tab="refunds" style="display:block;text-align:left;color:var(--ink);font-weight:600;min-height:0;background:#eef3fb"></button>
+  <button class="card wide hidden" id="h-bills" data-go="budget" data-tab="bills" style="display:block;text-align:left;color:var(--ink);font-weight:600;min-height:0"></button>
   <div class="card" id="h-up"><div class="row"><b>Coming up</b><span class="muted">tap &#10003; when done</span></div><div id="h-up-list"></div><button class="small ghost wide" data-go="timeline" style="margin-top:10px">See the full timeline</button></div>
   <div class="row" style="margin:18px 0 8px"><h2 style="margin:0">This week</h2><button class="small ghost" data-go="history" style="min-height:36px">All entries</button></div>
   <div class="card" id="h-recent"></div>
@@ -188,34 +196,52 @@ details[open] > summary .muted{display:none}
 <section id="v-budget" class="hidden">
   <p class="muted" id="b-month"></p>
   <h1 style="margin-bottom:12px">Budget</h1>
-  <div class="hero">
-    <p style="font-weight:700;color:var(--caramel)">Still available this month</p>
-    <p class="big" id="b-left"></p>
-    <p class="muted" id="b-of" style="color:var(--caramel);margin-bottom:10px"></p>
-    <div class="bar"><i id="b-bar"></i></div>
+  <div class="seg" role="tablist" id="b-tabs">
+    <button data-btab="overview" role="tab">Overview</button>
+    <button data-btab="bills" role="tab">Bills</button>
+    <button data-btab="refunds" role="tab">Refunds</button>
+    <button data-btab="salary" role="tab">Salary</button>
   </div>
-  <details class="card" id="b-salary"><summary style="font-weight:800;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center"><span>💶 Split my salary</span><span class="muted">tap to open</span></summary>
-    <p class="muted" style="margin-top:6px">Type what landed in your account. Flan works out where every euro goes, using your bills, savings and allowance.</p>
-    <div class="grid2" style="margin-top:8px"><div><label for="sal-amt" style="margin-top:4px">Salary in (€)</label><input id="sal-amt" inputmode="decimal" placeholder="0.00"></div><div><label for="sal-cash" style="margin-top:4px">Cash to deposit (€)</label><input id="sal-cash" inputmode="decimal" placeholder="0.00"></div></div>
-    <div id="sal-out" style="margin-top:12px"></div>
-  </details>
-  <div class="card" id="b-glance"></div>
-  <h2>Bills</h2>
-  <div class="flan hidden" id="b-flan-wrap"><div class="flan-face" id="b-flan-face"></div><div class="bubble" id="b-flan"></div></div>
-  <div id="b-bills"></div>
-  <h2>Money coming back</h2>
-  <div class="card" id="b-refunds"></div>
-  <div class="card">
-    <b>Add a reimbursement you're waiting for</b>
-    <input id="r-name" placeholder="What for? e.g. dentist" style="margin-top:8px">
-    <div class="grid2" style="margin-top:8px"><input id="r-amt" inputmode="decimal" placeholder="€ expected"><input id="r-from" placeholder="From (e.g. insurer)"></div>
-    <button class="small wide" id="r-add" style="margin-top:8px">Add</button>
+
+  <div data-bsec="overview">
+    <div class="hero">
+      <p class="hero-label">Still available this month</p>
+      <p class="big" id="b-left"></p>
+      <p class="muted" id="b-of" style="color:var(--caramel);margin-bottom:10px"></p>
+      <div class="bar"><i id="b-bar"></i></div>
+    </div>
+    <div class="card" id="b-glance"></div>
+    <h2>Everyday spending</h2>
+    <p class="muted hidden sub" id="b-lean">Until February your weekly allowance is the whole budget, so this just shows where the money went.</p>
+    <div class="card" id="b-cats"></div>
+    <h2>Spent per card</h2>
+    <div class="card" id="b-acct"></div>
   </div>
-  <h2>Everyday spending</h2>
-  <p class="muted hidden" id="b-lean" style="margin:-2px 0 8px">Until February your weekly allowance is the whole budget, so this just shows where the money went.</p>
-  <div class="card" id="b-cats"></div>
-  <h2>Spent per card</h2>
-  <div class="card" id="b-acct"></div>
+
+  <div data-bsec="bills">
+    <div class="flan hidden" id="b-flan-wrap"><div class="flan-face" id="b-flan-face"></div><div class="bubble" id="b-flan"></div></div>
+    <div id="b-bills"></div>
+  </div>
+
+  <div data-bsec="refunds">
+    <div class="card" id="b-refunds"></div>
+    <h2>Add a reimbursement</h2>
+    <p class="muted sub">Health spends you log add theirs automatically. Use this for anything else.</p>
+    <div class="card">
+      <label for="r-name" style="margin-top:0">What for?</label>
+      <input id="r-name" placeholder="e.g. dentist">
+      <div class="grid2"><div><label for="r-amt">Expected (€)</label><input id="r-amt" inputmode="decimal" placeholder="0.00"></div><div><label for="r-from">From</label><input id="r-from" placeholder="e.g. insurer"></div></div>
+      <button class="wide" id="r-add" style="margin-top:12px">Add</button>
+    </div>
+  </div>
+
+  <div data-bsec="salary">
+    <div class="card" id="b-salary">
+      <p class="muted">Type what landed in your account. Flan works out where every euro goes, using your bills, savings and allowance.</p>
+      <div class="grid2"><div><label for="sal-amt">Salary in (€)</label><input id="sal-amt" inputmode="decimal" placeholder="0.00"></div><div><label for="sal-cash">Cash to deposit (€)</label><input id="sal-cash" inputmode="decimal" placeholder="0.00"></div></div>
+    </div>
+    <div id="sal-out"></div>
+  </div>
 </section>
 
 <!-- WAIT LIST -->
@@ -259,10 +285,12 @@ details[open] > summary .muted{display:none}
 <!-- SETTINGS -->
 <section id="v-settings" class="hidden">
   <div class="row" style="margin-bottom:12px"><h1>Settings</h1><button class="small ghost" data-go="home">Done</button></div>
+  <h2 style="margin-top:4px">You</h2>
   <div class="card">
     <label for="s-name" style="margin-top:0">Your name</label>
     <input id="s-name" placeholder="Your name">
   </div>
+  <h2>Money plan</h2>
   <div class="card">
     <b>Weekly allowance</b>
     <p class="muted" style="margin:4px 0 8px">Amount per week, starting from a Monday.</p>
@@ -291,6 +319,7 @@ details[open] > summary .muted{display:none}
     <div class="grid2" style="margin-top:8px"><input id="s-bill-amt" inputmode="decimal" placeholder="€"><input id="s-bill-day" inputmode="numeric" placeholder="Due day (1–31)"></div>
     <button class="small wide" id="s-bill-add" style="margin-top:8px">Add item</button>
   </div>
+  <h2>Sync, reports &amp; backup</h2>
   <div class="card">
     <b>Google Sheet sync (optional)</b>
     <p class="muted" style="margin:4px 0 8px">Sends your data to your own private Google Sheet after each change, and picks up plan updates from its Setup tab when you open Flan. The link and key stay on this phone only.</p>
@@ -662,7 +691,7 @@ function renderHome(){
     $('h-card').innerHTML = '<div><p class="muted" style="font-weight:700">Credit card</p><p style="font-size:20px;font-weight:800">All paid in full. Loop is dead.</p></div>';
   } else {
     const d = daysBetween(today(), parseYmd(nb.due)), after = billAfter(nb);
-    $('h-card').innerHTML = '<svg class="tail" width="26" height="56" viewBox="0 0 26 56" aria-hidden="true"><path d="M13 2 Q13 30 8 40 Q4 50 13 52 Q22 52 18 44" fill="none" stroke="#a8652b" stroke-width="6" stroke-linecap="round"/></svg><div><p class="muted" style="font-weight:700">Card bill \u00b7 '+shortDate(nb.due)+'</p><p style="font-size:24px;font-weight:800">'+eur(nb.amount)+'</p><p class="muted">'+(after ? 'then '+eur(after.amount)+' on '+shortDate(after.due) : 'paid in full, then the loop is dead')+'</p><button class="small ghost" data-billpaid="'+nb.id+'" style="margin-top:8px">Mark as paid</button></div>'+(d < 0 ? '<div class="stat" style="min-width:64px;background:#fbd9cf"><b style="margin:0;font-size:16px;color:#a3401f">overdue</b><span class="muted">tick if paid</span></div>' : '<div class="stat" style="min-width:64px"><b style="margin:0;font-size:24px">'+d+'</b><span class="muted">'+(d===1?'day':'days')+'</span></div>')+'';
+    $('h-card').innerHTML = '<div><p class="muted" style="font-weight:700">Card bill \u00b7 '+shortDate(nb.due)+'</p><p style="font-size:24px;font-weight:800">'+eur(nb.amount)+'</p><p class="muted">'+(after ? 'then '+eur(after.amount)+' on '+shortDate(after.due) : 'paid in full, then the loop is dead')+'</p><button class="small ghost" data-billpaid="'+nb.id+'" style="margin-top:8px">Mark as paid</button></div>'+(d < 0 ? '<div class="stat" style="min-width:64px;background:#fbd9cf"><b style="margin:0;font-size:16px;color:#a3401f">overdue</b><span class="muted">tick if paid</span></div>' : '<div class="stat" style="min-width:64px"><b style="margin:0;font-size:24px">'+d+'</b><span class="muted">'+(d===1?'day':'days')+'</span></div>')+'';
   }
   { const pend = (S.refunds || []).filter(r => !r.received); $('h-refunds').classList.toggle('hidden', !pend.length);
     if (pend.length) $('h-refunds').innerHTML = '<div class="row"><span><span class="muted" style="font-weight:700">Money coming back</span><br><b style="font-size:20px">'+eur(pend.reduce((t,r) => t + r.expected, 0))+'</b></span><span class="muted" style="text-align:right">'+pend.length+(pend.length === 1 ? ' claim' : ' claims')+'<br>pending</span></div>'; }
@@ -841,6 +870,8 @@ function monthGlance(){
 }
 const openGroups = new Map();
 let billEditMode = false;
+let BT = 'overview';
+function showBudgetTab(){ document.querySelectorAll('[data-bsec]').forEach(el => el.classList.toggle('hidden', el.dataset.bsec !== BT)); document.querySelectorAll('[data-btab]').forEach(b => { b.classList.toggle('on', b.dataset.btab === BT); b.setAttribute('aria-selected', b.dataset.btab === BT); }); }
 // ---------- render: budget ----------
 function renderBudget(){
   const now = today(), mk = monthKey(now);
@@ -880,7 +911,7 @@ function renderBudget(){
   const lateB = billRows().find(b => b.state === 'late');
   if (lateB && !billsAllTicked()) showFlan('b', {mood:'stare', text:lateB.name+' was due on the '+ordinal(lateB.dueDay)+'. Paid? Tick it. Not paid? Now\u2019s the moment.'}); else
   showFlan('b', billsAllTicked() ? {mood:'proud', text:'Every euro has a home. Adulting unlocked. Treat yourself to nothing.'}
-    : (paid.length && notTicked.length ? {mood:'stare', text: notTicked.slice(0,2).map(b => b.name).join(' and ') + (notTicked.length > 2 ? ' (and more)' : '') + (notTicked.length === 1 ? ' isn\u2019t' : ' aren\u2019t') + ' ticked yet. Just saying. I\u2019m not saying. But I said it.'} : null));
+    : (paid.length && notTicked.length ? {mood:'stare', text: notTicked.length + (notTicked.length === 1 ? ' bill' : ' bills') + ' still to tick this month. I\u2019m not saying. But I said it.'} : null));
   // Spent per card this month
   const byAcct = {};
   monthSpends.forEach(e => { const k = acct(e.paidWith) ? e.paidWith : ''; byAcct[k] = (byAcct[k] || 0) + e.amount; });
@@ -920,6 +951,7 @@ function renderBudget(){
     '<div class="bills-body">' + parts.join('') + '</div>'
     : '<div class="card"><p class="muted">No bills yet. Add them in Settings.</p></div>';
   renderRefunds();
+  showBudgetTab();
 }
 
 function renderRefunds(){
@@ -1028,7 +1060,7 @@ function renderSettings(){
   $('s-name').value = S.name || '';
   $('s-cards').innerHTML = S.cardBills.slice().sort((a,b)=>a.due.localeCompare(b.due)).map(b => '<div class="row" style="padding:6px 0"><span>'+shortDate(b.due)+(b.paid?' \u00b7 paid':'')+'</span><span><b>'+eur(b.amount)+'</b> <button class="small ghost" data-unbillcard="'+b.id+'" aria-label="Remove" style="min-height:32px;padding:0 8px">\u00d7</button></span></div>').join('');
   $('s-wed-saved').value = S.wedding.saved; $('s-wed-goal').value = S.wedding.goal;
-  $('s-budgets').innerHTML = CATS.filter(c => c.id !== 'fun').map(c => '<label for="bud-'+c.id+'">'+esc(c.name)+' (€/month)</label><input id="bud-'+c.id+'" inputmode="decimal" value="'+(S.budgets[c.id]||0)+'">').join('');
+  $('s-budgets').innerHTML = '<div class="grid2">' + CATS.filter(c => c.id !== 'fun').map(c => '<div><label for="bud-'+c.id+'">'+esc(c.name)+'</label><input id="bud-'+c.id+'" inputmode="decimal" value="'+(S.budgets[c.id]||0)+'"></div>').join('') + '</div><p class="muted" style="margin-top:8px">\u20ac per month</p>';
   $('s-bills').innerHTML = S.bills.slice().sort((a,b) => (Number(a.due)||99) - (Number(b.due)||99)).map(b => '<div class="row" style="padding:6px 0"><span>'+esc(b.name)+'<br><span class="muted">'+(b.group ? esc(b.group)+' \u00b7 ' : '')+(Number(b.due) ? 'due the '+ordinal(Number(b.due)) : 'no due day')+'</span></span><span><b>'+eur(b.amount)+'</b> <button class="small ghost" data-unbill="'+b.id+'" aria-label="Remove" style="min-height:32px;padding:0 8px">×</button></span></div>').join('');
 }
 function saveSettings(){
@@ -1041,7 +1073,7 @@ function saveSettings(){
 
 // ---------- history + editing ----------
 let H = {pocket:''};
-function entryLabel(e){ return e.note || catName(e.category) || (e.type === 'deposit' ? 'Added to ' + pocketName(e.pocket) : 'Spend'); }
+function entryLabel(e){ return e.note || (e.type === 'deposit' ? 'Money added' : catName(e.category)) || 'Spend'; }
 function renderHistory(){
   const opts = [{id:'', name:'All'}].concat(POCKETS);
   $('hist-filter').innerHTML = opts.map(p => '<button class="pill'+(H.pocket===p.id?' on':'')+'" data-hpocket="'+p.id+'">'+esc(p.name)+'</button>').join('');
@@ -1050,7 +1082,8 @@ function renderHistory(){
   $('hist-list').innerHTML = list.length ? '<div class="card">' + list.map(e => {
     const head = e.date !== last ? '<p class="hist-day">'+shortDate(e.date)+'</p>' : ''; last = e.date;
     const sign = e.type === 'saved' ? '+' : e.type === 'deposit' ? '+' : e.type === 'moved' ? (e.amount < 0 ? '+' : '\u2192') : '\u2212';
-    const sub = e.type === 'deposit' ? 'added to ' + pocketName(e.pocket) : e.type === 'moved' ? (e.amount < 0 ? 'into ' : 'moved out of ') + pocketName(e.pocket) : e.type === 'saved' ? 'kept' : (pocketName(e.pocket) || 'no pocket') + (catName(e.category) ? ' \u00b7 ' + catName(e.category) : '');
+    const cn = catName(e.category), pn = pocketName(e.pocket);
+    const sub = e.type === 'deposit' ? 'top-up \u00b7 ' + pn : e.type === 'moved' ? (e.amount < 0 ? 'into ' : 'moved out of ') + pn : e.type === 'saved' ? 'kept in your pocket' : [pn || 'no pocket', cn && cn !== pn ? cn : ''].filter(Boolean).join(' \u00b7 ');
     return head + '<div class="entry"><button class="entry-btn" data-edit="'+e.id+'"><span>'+esc(entryLabel(e))+'<br><span class="muted">'+esc(sub)+(e.slip?' \u00b7 slip':'')+'</span>'+(e.paidWith && acct(e.paidWith) ? '<br>'+acctChip(e.paidWith) : '')+'</span></button><b class="'+(sign==='+'?'plus':'')+'">'+sign+eur(Math.abs(e.amount))+'</b></div>';
   }).join('') + '</div>' : '<p class="muted">Nothing here yet.</p>';
 }
@@ -1118,7 +1151,7 @@ function go(v){
 document.addEventListener('click', (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
   const d = t.dataset;
-  if (d.go) return go(d.go);
+  if (d.go) { if (d.tab) BT = d.tab; else if (d.go === 'budget' && t.closest('nav')) BT = BT; return go(d.go); }
   if (d.pocket) { L.pocket = d.pocket; L.paid = defaultAcct(d.pocket); return renderLog(); }
   if (d.paid) { L.paid = d.paid; return renderLog(); }
   if (d.cat) { L.cat = d.cat; return renderLog(); }
@@ -1133,6 +1166,7 @@ document.addEventListener('click', (ev) => {
   if (d.editsave) return saveEditEntry();
   if (d.editdel) { const gone = S.entries.find(e => e.id === editingId); S.entries = S.entries.filter(e => e.id !== editingId); save(); closeEdit(); const v = VIEWS.find(x => !$('v-'+x).classList.contains('hidden')) || 'home'; go(v); if (gone) toast('Entry deleted', 'Undo', () => { S.entries.push(gone); S.entries.sort((a,b) => a.date.localeCompare(b.date)); save(); go(v); }); return; }
   if (d.hpocket !== undefined) { H.pocket = d.hpocket; return renderHistory(); }
+  if (d.btab) { BT = d.btab; showBudgetTab(); window.scrollTo(0,0); return; }
   if (d.billmode) { billEditMode = !billEditMode; return renderBudget(); }
   if (d.billedit) return openEditBill(d.billedit);
   if (d.bbscope) { billScope = d.bbscope; $('bb-once').classList.toggle('on', billScope === 'once'); $('bb-always').classList.toggle('on', billScope === 'always'); return; }
