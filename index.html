@@ -127,15 +127,18 @@ h2{scroll-margin-top:70px}
 .nx small{display:block;font-size:12px;color:var(--caramel2);font-weight:600}.nx b{font-size:16px}.nx .chev{color:var(--line)}
 .nx.warn .ic{background:#fbd9cf}.nx.warn small{color:#a3401f}
 #v-home .h-top{margin-bottom:4px}
-.h-say{font-weight:700;color:var(--caramel2);line-height:1.35;margin:0 112px 0 2px;min-height:20px}
-.h-hero{position:relative;margin-top:30px;padding:22px 20px 20px}
+.h-flan{margin:8px 0 0}.h-flan .flan-face{width:60px;height:60px;border-radius:18px}.h-flan .flan-face svg{width:48px;height:48px}.h-flan .bubble{font-size:15px;padding:10px 13px}
+.h-hero{position:relative;margin-top:46px;padding:22px 20px 20px}
 .h-pockets{display:flex;gap:8px;margin:4px 0 18px}
 .h-pockets .pk{flex:1;background:var(--white);border-radius:16px;padding:10px 12px;min-height:0;text-align:left;font-weight:600;color:var(--ink)}
 .h-pockets .pk + .pk{border-left:0;border-radius:16px}
 .h-pockets .pk b{font-size:17px;margin:1px 0 0}.h-pockets .pk i{display:none}
-.h-sec{font-size:12px;font-weight:800;color:var(--caramel2);text-transform:uppercase;letter-spacing:.05em;margin:0 4px 6px}
+.h-pockets .pk .pe{display:block;font-size:18px;line-height:1;margin-bottom:4px}
+.h-pockets .pk[data-add=oops]{background:#fdeee6}.h-pockets .pk[data-add=health]{background:#eaf4ea}.h-pockets .pk[data-add=fun]{background:#fff1c2}
+.h-foot .mini{display:inline-flex;margin-right:6px;vertical-align:middle}
+.h-sec{font-size:17px;font-weight:800;color:var(--ink);margin:0 4px 8px}
 .h-next{background:var(--white);border-radius:20px;padding:0 16px}
-.h-next .nx{min-height:56px;grid-template-columns:1fr auto 14px}.h-next .nx .ic{display:none}
+.h-next .nx{min-height:56px;grid-template-columns:34px 1fr auto 14px;gap:12px}.h-next .nx .ic{width:34px;height:34px;border-radius:12px}
 .h-foot{display:flex;justify-content:center;align-items:center;width:100%;background:none;color:var(--caramel2);font-size:13px;font-weight:700;min-height:44px;padding:0 4px;margin-top:8px}
 .h-foot b{color:var(--ink)}
 .h-sec-row{margin:18px 4px 6px;align-items:center}.h-sec-row .linkbtn{margin:0;padding:0;min-height:32px}
@@ -155,7 +158,7 @@ h2{scroll-margin-top:70px}
     <h1 id="h-hi">Hi</h1>
     <button class="icon-btn" aria-label="Settings" data-go="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
-  <p class="h-say" id="h-flan"></p>
+  <div class="flan h-flan"><div class="flan-face" id="h-flan-face"></div><div class="bubble" id="h-flan"></div></div>
   <div class="hero h-hero">
     <svg width="96" height="57" viewBox="10 14 80 48" style="position:absolute;right:18px;top:-50px" role="img" aria-label="Flan peeking over the card"><path d="M24 44 Q20 22 30 20 Q38 22 44 34 Z" fill="#a8652b"/><path d="M76 44 Q80 22 70 20 Q62 22 56 34 Z" fill="#a8652b"/><path d="M28 38 Q27 27 31 26 Q35 28 38 34 Z" fill="#f6a6a0"/><path d="M72 38 Q73 27 69 26 Q65 28 62 34 Z" fill="#f6a6a0"/><path d="M14 60 Q16 46 26 40 Q50 24 74 40 Q84 46 86 60 Z" fill="#ffe08a"/><path d="M26 40 Q50 24 74 40 Q77 49 70 47 Q68 54 62 48 Q57 53 52 47 Q46 54 41 48 Q35 54 31 47 Q24 51 26 40 Z" fill="#a8652b"/><ellipse cx="39" cy="55" rx="4.6" ry="5.2" fill="#3b2412"/><ellipse cx="61" cy="55" rx="4.6" ry="5.2" fill="#3b2412"/><circle cx="40.8" cy="52.8" r="1.9" fill="#fff"/><circle cx="62.8" cy="52.8" r="1.9" fill="#fff"/><ellipse cx="32" cy="58" rx="7" ry="3.6" fill="#fff3cc"/><ellipse cx="68" cy="58" rx="7" ry="3.6" fill="#fff3cc"/></svg>
     <p class="hero-label">Left to spend this week</p>
@@ -691,7 +694,7 @@ function renderHome(){
   $('h-rider').innerHTML = miniSvg(30, 'Tiny Flan riding the bar');
   $('h-rider').style.left = 'calc(' + pct + '% - 15px)';
   $('h-pockets').innerHTML = POCKETS.filter(p => p.id !== 'allowance').map(p =>
-    '<button class="pk" data-add="'+p.id+'" aria-label="Add money to '+esc(p.name)+'"><span>'+esc(p.name)+'</span><b>'+eur(pocketBalance(p.id))+'</b><i>+ add</i></button>').join('');
+    '<button class="pk" data-add="'+p.id+'" aria-label="Add money to '+esc(p.name)+'"><span class="pe" aria-hidden="true">'+({oops:'\ud83e\ude79', health:'\ud83c\udf3f', fun:'\ud83c\udf88'}[p.id] || '\u2728')+'</span><span>'+esc(p.name)+'</span><b>'+eur(pocketBalance(p.id))+'</b><i>+ add</i></button>').join('');
   // "Up next": only what needs her, max 4 rows, each one tap away from where it's handled.
   const rows = [], t0 = ymd(today());
   const nxRow = (o) => '<button class="nx'+(o.warn?' warn':'')+'" '+o.attrs+'><span class="ic" style="background:'+(o.bg||'var(--custard2)')+'">'+o.icon+'</span><span>'+esc(o.title)+'<small>'+o.sub+'</small></span><b>'+(o.amt||'')+'</b><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
@@ -711,7 +714,7 @@ function renderHome(){
   const wk = S.entries.filter(e => (e.type === 'spend' || e.type === 'saved') && inWeek(e, mon)).slice().reverse();
   $('h-recent').innerHTML = wk.length ? wk.slice(0,3).map(e => '<button class="h-rec" data-edit="'+e.id+'" aria-label="Edit entry"><span>'+esc(e.note || catName(e.category) || 'Spend')+'</span><b class="'+(e.type === 'saved' ? 'plus' : '')+'">'+(e.type === 'saved' ? '+' : '\u2212')+eur(e.amount)+'</b><small>'+esc(e.type === 'saved' ? 'not bought' : (pocketName(e.pocket) || catName(e.category)))+(e.paidWith && acct(e.paidWith) ? ' \u00b7 '+acctChip(e.paidWith) : '')+'</small></button>').join('') + (wk.length > 3 ? '<button class="linkbtn" data-go="history" style="margin:6px auto 8px">+ '+(wk.length-3)+' more</button>' : '') : '<p class="h-empty">Nothing logged this week yet.</p>';
   const last = S.entries.filter(e => e.type === 'spend' && !e.bill).slice(-1)[0];
-  $('h-foot').innerHTML = '<span>Streak <b>'+streakDays()+' days</b> \u00b7 not spent <b>'+eur(sum(S.entries.filter(e => e.type === 'saved')))+'</b></span>';
+  $('h-foot').innerHTML = '<span class="mini">'+miniSvg(22)+'</span><span>Streak <b>'+streakDays()+' days</b> \u00b7 not spent <b>'+eur(sum(S.entries.filter(e => e.type === 'saved')))+'</b></span>';
 }
 const BILL_CAT = {id:'bills', name:'Bills'};
 const catName = (id) => (CATS.concat([BILL_CAT]).find(c => c.id === id) || {}).name || '';
