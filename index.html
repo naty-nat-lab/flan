@@ -446,7 +446,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 35;
+const APP_VERSION = 36;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -900,9 +900,13 @@ function renderBudget(){
     while (wk < nextFirst) { if (wk >= first) total += weeklyAmount(wk); wk = new Date(wk.getTime() + 7*86400000); }
     spentAll = allowSpent;
   }
-  $('b-left').textContent = eur(total - spentAll);
-  $('b-of').textContent = 'of ' + eur(total) + (lean ? ' in weekly allowances this month' : ' for everyday spending');
-  $('b-bar').style.width = (total ? Math.max(0, Math.min(100, (total - spentAll) / total * 100)) : 0) + '%';
+  // Allowance months: what is left this week (rollover, refunds and fees included) plus the weeks still to come this month.
+  let leanLeft = 0, moreWeeks = 0;
+  if (lean) { let w = new Date(mondayOf(today()).getTime() + 7*86400000); while (w < nextFirst) { leanLeft += weeklyAmount(w) - allowanceMoved(w); moreWeeks++; w = new Date(w.getTime() + 7*86400000); } leanLeft = Math.round((allowanceLeft() + leanLeft) * 100) / 100; }
+  const shownLeft = lean ? leanLeft : total - spentAll;
+  $('b-left').textContent = eur(shownLeft);
+  $('b-of').textContent = lean ? eur(allowanceLeft()) + ' left this week' + (moreWeeks ? ' + ' + moreWeeks + (moreWeeks === 1 ? ' more week' : ' more weeks') : '') : 'of ' + eur(total) + ' for everyday spending';
+  $('b-bar').style.width = (total ? Math.max(0, Math.min(100, shownLeft / total * 100)) : 0) + '%';
   { const w = S.wedding, wp = w.goal ? Math.min(100, w.saved / w.goal * 100) : 0; $('b-wedding').classList.toggle('hidden', !w.goal); $('b-wedding').innerHTML = '<div class="row"><b style="font-weight:700">Wedding savings</b><span><b>'+eur(w.saved)+'</b> <span class="muted">of '+eur(w.goal)+'</span></span></div><div class="bar" style="height:8px;margin-top:8px"><i style="width:'+wp+'%"></i></div>'; }
   const g = monthGlance();
   $('b-glance').innerHTML = '<div class="row" style="margin-bottom:10px"><b>This month</b><span class="g-key"><i class="key n"></i>no spend <i class="key s"></i>spent</span></div>'+
