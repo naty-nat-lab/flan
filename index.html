@@ -116,6 +116,17 @@ details > summary::-webkit-details-marker{display:none}
 p.sub{margin:-2px 0 8px}
 h2{scroll-margin-top:70px}
 .row > b,.entry > b,.entry > span:not(:first-child),.refund b,.lane b,.dest > b,.check .amt{white-space:nowrap;flex-shrink:0}
+.linkbtn{background:none;color:var(--caramel2);min-height:36px;padding:0;font-size:14px;font-weight:700;display:block;margin:0 auto 10px}
+.sec-head{margin:18px 0 8px}.sec-head h2{margin:0}.sec-head .linkbtn{margin:0}
+.pockets{display:grid;grid-template-columns:repeat(3,1fr);padding:6px}
+.pk{background:none;color:var(--ink);border-radius:16px;min-height:0;padding:10px 8px;text-align:center;font-weight:600}
+.pk + .pk{border-left:1px solid #f6e3c8;border-radius:0 16px 16px 0}
+.pk span{display:block;font-size:12px;font-weight:700;color:var(--caramel2)}.pk b{display:block;font-size:20px;margin:2px 0}.pk i{font-style:normal;font-size:12px;color:var(--accent);font-weight:800}
+.nx{display:grid;grid-template-columns:36px 1fr auto 14px;align-items:center;gap:12px;width:100%;background:none;color:var(--ink);border-radius:0;min-height:58px;padding:8px 0;border-bottom:1px solid #f6e3c8;text-align:left;font-weight:600}
+.nx:last-child{border-bottom:0}.nx .ic{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.nx small{display:block;font-size:12px;color:var(--caramel2);font-weight:600}.nx b{font-size:16px}.nx .chev{color:var(--line)}
+.nx.warn .ic{background:#fbd9cf}.nx.warn small{color:#a3401f}
+.progress .prow{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--caramel2);margin-top:10px}.progress .prow b{color:var(--ink)}
 .icon-btn{width:44px;height:44px;border-radius:14px;background:var(--white);color:var(--caramel);padding:0;display:flex;align-items:center;justify-content:center;min-height:44px}
 </style>
 </head>
@@ -138,28 +149,13 @@ h2{scroll-margin-top:70px}
     <p class="muted" id="h-of" style="color:var(--caramel);margin-bottom:12px"></p>
     <div class="bar" style="position:relative;overflow:visible"><i id="h-bar"></i><span id="h-rider" style="position:absolute;top:-9px"></span></div>
   </div>
-  <div class="grid2" style="margin-bottom:12px">
-    <button id="h-paste" style="background:var(--good)">Paste &amp; log</button>
-    <button data-go="log">+ Log a spend</button>
-  </div>
-  <div class="grid3" id="h-pockets" style="margin-bottom:12px"></div>
-  <div class="card row" id="h-card" style="position:relative"></div>
-  <button class="card wide hidden" id="h-refunds" data-go="budget" data-tab="refunds" style="display:block;text-align:left;color:var(--ink);font-weight:600;min-height:0;background:#eef3fb"></button>
-  <button class="card wide hidden" id="h-bills" data-go="budget" data-tab="bills" style="display:block;text-align:left;color:var(--ink);font-weight:600;min-height:0"></button>
-  <div class="card" id="h-up"><div class="row"><b>Coming up</b><span class="muted">tap &#10003; when done</span></div><div id="h-up-list"></div><button class="small ghost wide" data-go="timeline" style="margin-top:10px">See the full timeline</button></div>
-  <div class="row" style="margin:18px 0 8px"><h2 style="margin:0">This week</h2><button class="small ghost" data-go="history" style="min-height:36px">All entries</button></div>
+  <button class="wide" data-go="log" style="margin-bottom:6px">+ Log a spend</button>
+  <button class="linkbtn" id="h-paste">or paste an amount you copied</button>
+  <div class="card pockets" id="h-pockets"></div>
+  <div class="card" id="h-next"></div>
+  <div class="row sec-head"><h2>This week</h2><button class="linkbtn" data-go="history">All entries ›</button></div>
   <div class="card" id="h-recent"></div>
-  <h2>Progress</h2>
-  <div class="card">
-    <div class="row"><p style="font-weight:700;color:var(--caramel2);font-size:13px">Wedding savings</p><p class="muted" id="h-wed-note"></p></div>
-    <p style="font-size:24px;font-weight:800;margin:2px 0 8px" id="h-wed"></p>
-    <div class="bar"><i id="h-wed-bar"></i></div>
-  </div>
-  <div class="grid3" style="margin-bottom:12px">
-    <div class="stat"><span class="muted">Not spent</span><b id="h-saved"></b></div>
-    <div class="stat"><span class="muted">Slips</span><b id="h-slips"></b></div>
-    <div class="stat"><span class="muted">Streak</span><b id="h-streak"></b></div>
-  </div>
+  <div class="card progress" id="h-progress"></div>
 </section>
 
 <!-- LOG -->
@@ -681,48 +677,32 @@ function renderHome(){
   $('h-bar').className = pct < 25 ? 'warn' : '';
   $('h-rider').innerHTML = miniSvg(30, 'Tiny Flan riding the bar');
   $('h-rider').style.left = 'calc(' + pct + '% - 15px)';
-  $('h-pockets').innerHTML = POCKETS.filter(p => p.id !== 'allowance').map(p => {
-    const b = pocketBalance(p.id);
-    return '<div class="card" style="margin:0;padding:12px"><p class="muted" style="font-weight:700">'+esc(p.name)+'</p><p style="font-size:20px;font-weight:800;margin:2px 0 6px">'+eur(b)+'</p><button class="small ghost wide" data-add="'+p.id+'">+ Add</button></div>';
-  }).join('');
-  const nb = nextBill();
-  $('h-card').classList.toggle('hidden', !S.cardBills.length);
-  if (!nb) {
-    $('h-card').innerHTML = '<div><p class="muted" style="font-weight:700">Credit card</p><p style="font-size:20px;font-weight:800">All paid in full. Loop is dead.</p></div>';
-  } else {
-    const d = daysBetween(today(), parseYmd(nb.due)), after = billAfter(nb);
-    $('h-card').innerHTML = '<div><p class="muted" style="font-weight:700">Card bill \u00b7 '+shortDate(nb.due)+'</p><p style="font-size:24px;font-weight:800">'+eur(nb.amount)+'</p><p class="muted">'+(after ? 'then '+eur(after.amount)+' on '+shortDate(after.due) : 'paid in full, then the loop is dead')+'</p><button class="small ghost" data-billpaid="'+nb.id+'" style="margin-top:8px">Mark as paid</button></div>'+(d < 0 ? '<div class="stat" style="min-width:64px;background:#fbd9cf"><b style="margin:0;font-size:16px;color:#a3401f">overdue</b><span class="muted">tick if paid</span></div>' : '<div class="stat" style="min-width:64px"><b style="margin:0;font-size:24px">'+d+'</b><span class="muted">'+(d===1?'day':'days')+'</span></div>')+'';
-  }
-  { const pend = (S.refunds || []).filter(r => !r.received); $('h-refunds').classList.toggle('hidden', !pend.length);
-    if (pend.length) $('h-refunds').innerHTML = '<div class="row"><span><span class="muted" style="font-weight:700">Money coming back</span><br><b style="font-size:20px">'+eur(pend.reduce((t,r) => t + r.expected, 0))+'</b></span><span class="muted" style="text-align:right">'+pend.length+(pend.length === 1 ? ' claim' : ' claims')+'<br>pending</span></div>'; }
-  const br = billRows();
-  $('h-bills').classList.toggle('hidden', !br.length);
-  if (br.length) {
-    const nPaid = br.filter(b => b.paid).length, next = br.find(b => !b.paid);
-    const late = br.filter(b => b.state === 'late').length;
-    $('h-bills').innerHTML = '<div class="row"><p class="muted" style="font-weight:700">Bills this month</p><p class="muted"><b style="color:var(--ink)">'+nPaid+'</b> of '+br.length+' paid</p></div>'+
-      '<div class="bar" style="height:8px;margin:8px 0"><i style="width:'+(nPaid/br.length*100)+'%;background:#5f9a55"></i></div>'+
-      (next ? '<p style="font-weight:800">Next: '+esc(next.name)+(next.dueDay ? ' \u00b7 '+ordinal(next.dueDay) : '')+' <span class="muted" style="font-weight:700">'+eur(next.amount)+'</span></p>' : '<p style="font-weight:800">All paid. Every euro has a home.</p>')+
-      (late ? '<p style="color:#a3401f;font-weight:700;font-size:13px;margin-top:4px">'+late+(late === 1 ? ' bill is' : ' bills are')+' past the due day and not ticked</p>' : '');
-  }
+  $('h-pockets').innerHTML = POCKETS.filter(p => p.id !== 'allowance').map(p =>
+    '<button class="pk" data-add="'+p.id+'" aria-label="Add money to '+esc(p.name)+'"><span>'+esc(p.name)+'</span><b>'+eur(pocketBalance(p.id))+'</b><i>+ add</i></button>').join('');
+  // "Up next": only what needs her, max 4 rows, each one tap away from where it's handled.
+  const rows = [], t0 = ymd(today());
+  const nxRow = (o) => '<button class="nx'+(o.warn?' warn':'')+'" '+o.attrs+'><span class="ic" style="background:'+(o.bg||'var(--custard2)')+'">'+o.icon+'</span><span>'+esc(o.title)+'<small>'+o.sub+'</small></span><b>'+(o.amt||'')+'</b><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
   const open = S.upcoming.filter(u => !u.done).sort((x,y) => x.date.localeCompare(y.date));
-  const overdueN = open.filter(u => u.date < ymd(today())).length;
-  const up = open.filter(u => u.date >= ymd(today())).slice(0,3);
-  $('h-up').classList.toggle('hidden', !open.length);
-  $('h-up-list').innerHTML = (overdueN ? '<button class="small wide" data-go="timeline" style="margin:10px 0 4px;background:#fbd9cf;color:#a3401f">'+overdueN+(overdueN === 1 ? ' item is' : ' items are')+' overdue \u00b7 tick them in the timeline</button>' : '') + up.map(u => '<div class="entry"><span><b style="font-weight:700">'+esc(u.name)+'</b><br><span class="muted">'+(u.date < ymd(today()) ? '<b style="color:#b5651d">overdue</b> \u00b7 ' : '')+shortDate(u.date)+(u.from ? ' \u00b7 '+esc(u.from) : '')+'</span></span><span style="display:flex;align-items:center;gap:8px">'+(u.amount ? '<b>'+eur(u.amount)+'</b>' : '')+'<button class="small ghost" data-updone="'+u.id+'" aria-label="Mark done" style="min-height:36px;padding:0 10px">\u2713</button></span></div>').join('');
-  const w = S.wedding;
-  $('h-wed').parentElement.classList.toggle('hidden', !w.goal);
-  $('h-wed').innerHTML = eur(w.saved) + ' <span class="muted" style="font-size:15px">of ' + eur(w.goal) + '</span>';
-  $('h-wed-bar').style.width = Math.min(100, w.goal ? w.saved / w.goal * 100 : 0) + '%';
-  $('h-wed-note').textContent = w.saved > 0 ? Math.round(w.saved / w.goal * 100) + '%' : 'starts Feb 2027';
-  $('h-saved').textContent = eur(sum(S.entries.filter(e => e.type === 'saved')));
-  $('h-slips').textContent = eur(sum(S.entries.filter(e => e.slip)));
-  $('h-streak').textContent = streakDays() + ' d';
-  const recent = S.entries.filter(e => (e.type === 'spend' || e.type === 'saved' || e.type === 'moved') && inWeek(e, mon)).slice().reverse();
+  const overdueN = open.filter(u => u.date < t0).length;
+  if (overdueN) rows.push(nxRow({warn:true, icon:'\u23f0', title:overdueN + (overdueN === 1 ? ' thing to tick' : ' things to tick'), sub:'overdue on your timeline', attrs:'data-go="timeline"'}));
+  const nb = nextBill();
+  if (nb) { const d = daysBetween(today(), parseYmd(nb.due)); rows.push(nxRow({warn:d < 0, icon:'\ud83d\udcb3', title:'Card bill', sub:d < 0 ? 'was due '+shortDate(nb.due)+' \u00b7 tap if paid' : d === 0 ? 'due today' : 'in '+d+(d === 1 ? ' day' : ' days')+' \u00b7 '+shortDate(nb.due), amt:eur(nb.amount), attrs: d < 0 ? 'data-billpaid="'+nb.id+'"' : 'data-go="settings"'})); }
+  const br = billRows(), nextB = br.find(b => !b.paid), lateN = br.filter(b => b.state === 'late').length;
+  if (br.length) rows.push(nxRow({warn:lateN > 0, icon:'\ud83e\uddfe', title: nextB ? 'Next bill: '+nextB.name : 'All bills paid', sub: (lateN ? lateN+' late \u00b7 ' : '') + br.filter(b => b.paid).length+' of '+br.length+' paid'+(nextB && nextB.dueDay ? ' \u00b7 '+ordinal(nextB.dueDay) : ''), amt: nextB ? eur(nextB.amount) : '\u2713', attrs:'data-go="budget" data-tab="bills"'}));
+  const pend = (S.refunds || []).filter(r => !r.received);
+  if (pend.length) rows.push(nxRow({icon:'\ud83d\udcb8', bg:'#e6eefb', title:'Money coming back', sub:pend.length+(pend.length === 1 ? ' refund' : ' refunds')+' pending', amt:eur(pend.reduce((t,r) => t + r.expected, 0)), attrs:'data-go="budget" data-tab="refunds"'}));
+  const nextUp = open.find(u => u.date >= t0);
+  if (nextUp && rows.length < 4) rows.push(nxRow({icon:'\ud83d\udcc5', title:nextUp.name.length > 38 ? nextUp.name.slice(0,36)+'\u2026' : nextUp.name, sub:shortDate(nextUp.date), amt:nextUp.amount ? eur(nextUp.amount) : '', attrs:'data-go="timeline"'}));
+  $('h-next').classList.toggle('hidden', !rows.length);
+  $('h-next').innerHTML = '<p class="muted" style="font-weight:800;margin-bottom:2px">Up next</p>' + rows.slice(0,4).join('');
+  const w = S.wedding, wp = w.goal ? Math.min(100, w.saved / w.goal * 100) : 0;
+  $('h-progress').innerHTML = (w.goal ? '<div class="row"><span class="muted" style="font-weight:700">Wedding savings</span><span><b>'+eur(w.saved)+'</b> <span class="muted">of '+eur(w.goal)+'</span></span></div><div class="bar" style="height:8px;margin-top:8px"><i style="width:'+wp+'%"></i></div>' : '')+
+    '<div class="prow"><span>Not spent <b>'+eur(sum(S.entries.filter(e => e.type === 'saved')))+'</b></span><span>Slips <b>'+eur(sum(S.entries.filter(e => e.slip)))+'</b></span><span>Streak <b>'+streakDays()+' d</b></span></div>';
+  const recentAll = S.entries.filter(e => (e.type === 'spend' || e.type === 'saved' || e.type === 'moved') && inWeek(e, mon)).slice().reverse(), recent = recentAll.slice(0,4);
   $('h-recent').innerHTML = recent.length ? recent.map(e =>
-    '<div class="entry"><button class="entry-btn" data-edit="'+e.id+'" aria-label="Edit entry"><span>'+esc(e.note || catName(e.category) || 'Spend')+'<br><span class="muted">'+esc(e.type==='saved'?'kept':e.type==='moved'?'moved out of '+pocketName(e.pocket):pocketName(e.pocket))+(e.slip?' · slip':'')+'</span>'+(e.paidWith && acct(e.paidWith) ? '<br>'+acctChip(e.paidWith) : '')+'</span></button><span style="font-weight:800" class="'+(e.type==='saved'?'plus':'')+'">'+(e.type==='saved'?'+'+eur(e.amount)+' saved':'−'+eur(e.amount))+'</span>'+
-    '<button class="small ghost" data-del="'+e.id+'" aria-label="Delete entry" style="min-height:32px;padding:0 8px;font-size:13px;align-self:center">×</button></div>'
-  ).join('') : '<div style="text-align:center;padding:8px 0"><svg width="96" height="70" viewBox="0 10 110 84" role="img" aria-label="Flan asleep"><text x="86" y="30" font-size="14" font-weight="800" fill="#b5834a">z</text><text x="96" y="20" font-size="10" font-weight="800" fill="#c9995e">z</text><path d="M24 50 Q20 28 30 26 Q38 28 44 40 Z" fill="#a8652b"/><path d="M76 50 Q80 28 70 26 Q62 28 56 40 Z" fill="#a8652b"/><path d="M10 88 Q8 60 26 46 Q50 32 74 46 Q92 60 90 88 Q50 94 10 88 Z" fill="#ffe08a"/><path d="M26 46 Q50 32 74 46 Q77 54 70 52 Q66 60 60 53 Q55 59 50 52 Q44 59 39 53 Q33 59 30 52 Q24 56 26 46 Z" fill="#a8652b"/><path d="M32 68 Q38 72 44 68" fill="none" stroke="#3b2412" stroke-width="2.6" stroke-linecap="round"/><path d="M56 68 Q62 72 68 68" fill="none" stroke="#3b2412" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="28" cy="76" rx="6" ry="3.2" fill="#f6a6a0"/><ellipse cx="72" cy="76" rx="6" ry="3.2" fill="#f6a6a0"/></svg><p style="font-weight:800">Nothing logged this week</p><p class="muted">Flan is napping. Log something and he\u2019ll wake up.</p></div>';
+    '<div class="entry"><button class="entry-btn" data-edit="'+e.id+'" aria-label="Edit entry"><span>'+esc(e.note || catName(e.category) || 'Spend')+(() => { const sub = (e.type==='saved'?'kept':e.type==='moved'?'moved out of '+pocketName(e.pocket):pocketName(e.pocket)) + (e.slip?' \u00b7 slip':''); const ch = e.paidWith && acct(e.paidWith) ? acctChip(e.paidWith) : ''; return (sub || ch) ? '<br><span class="muted" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">'+esc(sub)+(sub && ch ? ' \u00b7 ' : '')+ch+'</span>' : ''; })()+'</span></button><span style="font-weight:800" class="'+(e.type==='saved'?'plus':'')+'">'+(e.type==='saved'?'+'+eur(e.amount)+' saved':'−'+eur(e.amount))+'</span>'+
+    '</div>'
+  ).join('') + (recentAll.length > 4 ? '<button class="linkbtn" data-go="history" style="margin:8px auto 0">+ '+(recentAll.length-4)+' more this week</button>' : '') : '<div style="text-align:center;padding:8px 0"><svg width="96" height="70" viewBox="0 10 110 84" role="img" aria-label="Flan asleep"><text x="86" y="30" font-size="14" font-weight="800" fill="#b5834a">z</text><text x="96" y="20" font-size="10" font-weight="800" fill="#c9995e">z</text><path d="M24 50 Q20 28 30 26 Q38 28 44 40 Z" fill="#a8652b"/><path d="M76 50 Q80 28 70 26 Q62 28 56 40 Z" fill="#a8652b"/><path d="M10 88 Q8 60 26 46 Q50 32 74 46 Q92 60 90 88 Q50 94 10 88 Z" fill="#ffe08a"/><path d="M26 46 Q50 32 74 46 Q77 54 70 52 Q66 60 60 53 Q55 59 50 52 Q44 59 39 53 Q33 59 30 52 Q24 56 26 46 Z" fill="#a8652b"/><path d="M32 68 Q38 72 44 68" fill="none" stroke="#3b2412" stroke-width="2.6" stroke-linecap="round"/><path d="M56 68 Q62 72 68 68" fill="none" stroke="#3b2412" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="28" cy="76" rx="6" ry="3.2" fill="#f6a6a0"/><ellipse cx="72" cy="76" rx="6" ry="3.2" fill="#f6a6a0"/></svg><p style="font-weight:800">Nothing logged this week</p><p class="muted">Flan is napping. Log something and he\u2019ll wake up.</p></div>';
 }
 const catName = (id) => (CATS.find(c => c.id === id) || {}).name || '';
 const pocketName = (id) => (POCKETS.find(p => p.id === id) || {}).name || '';
@@ -1134,6 +1114,44 @@ function saveEditBill(){
   if (dd >= 1 && dd <= 31) { S.billEdits = S.billEdits || {}; S.billEdits[id] = Object.assign(S.billEdits[id] || {}, {due:dd}); }
   save(); closeEdit(); toast('Bill updated'); renderBudget();
 }
+// ---------- bills that log a spend when ticked (bills with a pocket, e.g. Health) ----------
+let payingBill = null;
+function openPayBill(b){
+  payingBill = b.id;
+  const rule = b.refundRule || 'none';
+  openEdit('<h2 style="margin-top:0">Paid: '+esc(b.name)+'</h2>'+
+    '<div class="grid2"><div><label for="pb-amt">Amount (\u20ac)</label><input id="pb-amt" inputmode="decimal" value="'+b.amount+'"></div><div><label for="pb-date">Date</label><input id="pb-date" type="date" value="'+ymd(today())+'"></div></div>'+
+    '<label for="pb-paid">Paid with</label><select id="pb-paid">'+opt(accounts().filter(a => !a.savings), b.account || defaultAcct(b.pocket))+'</select>'+
+    '<label for="pb-refund">Money back?</label><select id="pb-refund">'+opt([{id:'none', name:'No'}].concat(refundRules()), rule)+'</select>'+
+    '<p class="muted" id="pb-calc" style="margin-top:6px"></p>'+
+    '<p class="muted" style="margin-top:6px">Logs a '+esc(pocketName(b.pocket))+' spend and ticks the bill. Change the amount if it was different this time.</p>'+
+    '<div class="grid2" style="margin-top:14px"><button class="ghost" data-editclose="1">Cancel</button><button data-paybill="1">Paid \u2713</button></div>'+
+    '<button class="small ghost wide" data-payonly="1" style="margin-top:10px">Just tick it, don\u2019t log a spend</button>');
+  const upd = () => { const a = num($('pb-amt').value), r = $('pb-refund').value; const pts = isFinite(a) && a > 0 && r !== 'none' ? refundParts(r, a) : []; $('pb-calc').textContent = pts.length ? 'Expect ' + eur(pts.reduce((t,x) => t + x.amount, 0)) + ' back' + (pts.length > 1 ? ' (' + pts.map(x => (x.from || 'refund') + ' ' + eur(x.amount)).join(' + ') + ')' : '') : ''; };
+  $('pb-amt').addEventListener('input', upd); $('pb-refund').addEventListener('change', upd); upd();
+}
+function savePayBill(log){
+  const mk = monthKey(today()), b = effBills(mk).find(x => x.id === payingBill); if (!b) return closeEdit();
+  const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
+  if (log) {
+    const a = num($('pb-amt').value); if (!isFinite(a) || a <= 0) { toast('Type an amount'); return; }
+    const ent = {id:uid(), date:$('pb-date').value || ymd(today()), type:'spend', amount:Math.round(a*100)/100, pocket:b.pocket, category:b.category || b.pocket, note:b.name, slip:false, paidWith:$('pb-paid').value};
+    S.entries.push(ent); S.entries.sort((x,y) => x.date.localeCompare(y.date));
+    const r = $('pb-refund').value; if (r && r !== 'none') addRefundsFor(ent, r);
+    S.billEntries = S.billEntries || {}; (S.billEntries[mk] = S.billEntries[mk] || {})[b.id] = ent.id;
+  }
+  const withRefund = log && $('pb-refund').value !== 'none';
+  if (!p.includes(b.id)) p.push(b.id);
+  save(); closeEdit(); renderBudget(); toast(log ? 'Paid and logged' + (withRefund ? ', refund added' : '') : 'Ticked');
+}
+// Unticking a bill removes the spend it logged (and refunds still waiting for it).
+function unlogBill(mk, id){
+  const eid = ((S.billEntries || {})[mk] || {})[id]; if (!eid) return;
+  S.entries = S.entries.filter(e => e.id !== eid);
+  S.refunds = (S.refunds || []).filter(r => !(r.entryId === eid && !r.received));
+  delete S.billEntries[mk][id];
+  toast('Unticked. The logged spend was removed too.');
+}
 // ---------- pocket top-up sheet ----------
 let sheetPocket = null, sheetRefund = null;
 function openSheet(pid){ sheetPocket = pid; sheetRefund = null; $('sh-pocket-wrap').classList.add('hidden'); $('sh-ok').textContent = 'Add'; $('sh-title').textContent = 'Add money to ' + pocketName(pid); $('sh-amt').value=''; $('sheet').classList.remove('hidden'); setTimeout(()=>$('sh-amt').focus(), 50); }
@@ -1178,9 +1196,13 @@ document.addEventListener('click', (ev) => {
   if (d.bgroup) { const cur = openGroups.has(d.bgroup) ? openGroups.get(d.bgroup) : t.getAttribute('aria-expanded') === 'true'; openGroups.set(d.bgroup, !cur); return renderBudget(); }
   if (d.bill) {
     const mk = monthKey(today()); const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
-    const i = p.indexOf(d.bill); if (i >= 0) p.splice(i,1); else p.push(d.bill);
+    const i = p.indexOf(d.bill), b = effBills(mk).find(x => x.id === d.bill);
+    if (i < 0 && b && b.pocket) return openPayBill(b);
+    if (i >= 0) { p.splice(i,1); unlogBill(mk, d.bill); } else p.push(d.bill);
     save(); return renderBudget();
   }
+  if (d.paybill) return savePayBill(true);
+  if (d.payonly) return savePayBill(false);
   if (d.letgo) {
     const it = S.waitlist.find(x => x.id === d.letgo);
     if (it) { S.entries.push({id:uid(), date:ymd(today()), type:'saved', amount:it.price, note:'Let go after 7 days: ' + it.name}); S.waitlist = S.waitlist.filter(x => x.id !== it.id); save(); toast('Kept in your pocket!'); }
@@ -1191,7 +1213,7 @@ document.addEventListener('click', (ev) => {
     if (it) { S.waitlist = S.waitlist.filter(x => x.id !== it.id); save(); L = {pocket:'allowance', cat:'shopping', paid:''}; go('log'); $('l-amt').value = it.price; $('l-note').value = it.name; updateAfter(); }
     return;
   }
-  if (d.billpaid) { const bb = S.cardBills.find(x => x.id === d.billpaid); if (bb) { bb.paid = true; save(); toast('Paid in full. Proud of you.'); } return renderHome(); }
+  if (d.billpaid) { const bb = S.cardBills.find(x => x.id === d.billpaid); if (bb) { bb.paid = true; save(); renderHome(); toast('Card bill marked paid', 'Undo', () => { bb.paid = false; save(); renderHome(); }); return; } return renderHome(); }
   if (d.updone) { const u = S.upcoming.find(x => x.id === d.updone); if (u) { u.done = true; save(); } return renderHome(); }
   if (d.unbillcard) { S.cardBills = S.cardBills.filter(x => x.id !== d.unbillcard); save(); return renderSettings(); }
   if (d.tl) { const u = S.upcoming.find(x => x.id === d.tl); if (u) { u.done = !u.done; save(); } return renderTimeline(); }
