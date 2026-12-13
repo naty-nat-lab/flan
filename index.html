@@ -455,7 +455,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 40;
+const APP_VERSION = 41;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -717,7 +717,7 @@ function renderHome(){
   // "Up next": only what needs her, max 4 rows, each one tap away from where it's handled.
   const rows = [], t0 = ymd(today());
   const nxRow = (o) => '<button class="nx'+(o.warn?' warn':'')+'" '+o.attrs+'><span class="ic" style="background:'+(o.bg||'var(--custard2)')+'">'+o.icon+'</span><span>'+esc(o.title)+'<small>'+o.sub+'</small></span><b>'+(o.amt||'')+'</b><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
-  const open = S.upcoming.filter(u => !u.done).sort((x,y) => x.date.localeCompare(y.date));
+  const open = S.upcoming.filter(u => !isDone(u)).sort((x,y) => x.date.localeCompare(y.date));
   const overdueN = open.filter(u => u.date < t0).length;
   if (overdueN) rows.push(nxRow({warn:false, icon:'\u23f0', title:overdueN + (overdueN === 1 ? ' thing to tick' : ' things to tick'), sub:'past dates on your timeline \u00b7 tap to clear', attrs:'data-go="timeline"'}));
   const nb = nextBill();
@@ -1052,16 +1052,19 @@ function addWait(){
 }
 
 // ---------- render: settings ----------
+// One source of truth: a timeline item linked to a card bill (cardBill: id) is done when that bill is paid, and ticking either ticks both.
+function isDone(u){ if (u.cardBill) { const b = S.cardBills.find(x => x.id === u.cardBill); if (b) return !!b.paid; } return !!u.done; }
+function setDone(u, v){ u.done = v; if (u.cardBill) { const b = S.cardBills.find(x => x.id === u.cardBill); if (b) b.paid = v; } }
 function renderTimeline(){
   const items = S.upcoming.slice().sort((a,b) => a.date.localeCompare(b.date));
-  const od = items.filter(u => !u.done && u.date < ymd(today()));
+  const od = items.filter(u => !isDone(u) && u.date < ymd(today()));
   $('t-all').classList.toggle('hidden', !od.length); $('t-all').textContent = '\u2713 Tick all ' + od.length + ' past items';
   let lastMonth = '';
   $('t-list').innerHTML = items.length ? items.map(u => {
     const m = parseYmd(u.date).toLocaleDateString('en-GB', {month:'long', year:'numeric'});
     const head = m !== lastMonth ? '<h2>'+m+'</h2>' : ''; lastMonth = m;
-    const overdue = !u.done && u.date < ymd(today());
-    return head + '<button class="check'+(u.done?' done':'')+'" data-tl="'+u.id+'" style="'+(u.done?'opacity:.55':'')+'"><span class="box">'+(u.done?'\u2713':'')+'</span><span style="flex:1"><b style="font-weight:700">'+esc(u.name)+'</b><br><span class="muted">'+(overdue?'<b style="color:#b5651d">overdue</b> \u00b7 ':'')+shortDate(u.date)+(u.from?' \u00b7 '+esc(u.from):'')+'</span></span><span class="amt">'+(u.amount?eur(u.amount):'')+'</span></button>';
+    const dn = isDone(u), overdue = !dn && u.date < ymd(today());
+    return head + '<button class="check'+(dn?' done':'')+'" data-tl="'+u.id+'" style="'+(dn?'opacity:.55':'')+'"><span class="box">'+(dn?'\u2713':'')+'</span><span style="flex:1"><b style="font-weight:700">'+esc(u.name)+'</b><br><span class="muted">'+(overdue?'<b style="color:#b5651d">overdue</b> \u00b7 ':'')+shortDate(u.date)+(u.from?' \u00b7 '+esc(u.from):'')+'</span></span><span class="amt">'+(u.amount?eur(u.amount):'')+'</span></button>';
   }).join('') : '<p class="muted">No timeline yet. Import your setup file in Settings.</p>';
 }
 function buildReport(period){
@@ -1092,7 +1095,7 @@ function buildReport(period){
   if (lateBills.length) L.push('Bills past due and not ticked: ' + lateBills.map(b => b.name + ' (' + ordinal(b.dueDay) + ')').join(', '));
   if (ab.length) L.push('Bills: ' + ab.filter(b => paid.includes(b.id)).length + '/' + ab.length + ' ticked' + (ab.some(b => !paid.includes(b.id)) ? ' (open: ' + ab.filter(b => !paid.includes(b.id)).map(b => b.name).join(', ') + ')' : ''));
   if (S.wedding.goal) L.push('Wedding savings: ' + eur(S.wedding.saved) + ' of ' + eur(S.wedding.goal));
-  const od = S.upcoming.filter(u => !u.done && u.date < ymd(t));
+  const od = S.upcoming.filter(u => !isDone(u) && u.date < ymd(t));
   if (od.length) L.push('Overdue timeline items: ' + od.map(u => u.name).join('; '));
   if (spends.length) { L.push(''); L.push('Entries:'); spends.forEach(e => L.push('  ' + e.date + ' ' + eur(e.amount) + ' ' + pocketName(e.pocket) + ' / ' + (catName(e.category)||'') + (e.note ? ' / ' + e.note : '') + (acct(e.paidWith) ? ' / ' + acct(e.paidWith).name : '') + (e.slip ? ' / SLIP' : ''))); }
   return L.join('\n');
@@ -1288,8 +1291,8 @@ document.addEventListener('click', (ev) => {
     return;
   }
   if (d.billpaid) { const bb = S.cardBills.find(x => x.id === d.billpaid); if (bb) { bb.paid = true; save(); renderHome(); toast('Card bill marked paid', 'Undo', () => { bb.paid = false; save(); renderHome(); }); return; } return renderHome(); }
-  if (d.updone) { const u = S.upcoming.find(x => x.id === d.updone); if (u) { u.done = true; save(); } return renderHome(); }
-  if (d.tl) { const u = S.upcoming.find(x => x.id === d.tl); if (u) { u.done = !u.done; save(); } return renderTimeline(); }
+  if (d.updone) { const u = S.upcoming.find(x => x.id === d.updone); if (u) { setDone(u, true); save(); } return renderHome(); }
+  if (d.tl) { const u = S.upcoming.find(x => x.id === d.tl); if (u) { setDone(u, !isDone(u)); save(); } return renderTimeline(); }
   if (d.report) return shareReport(d.report);
   if (d.remind) { const it = S.waitlist.find(x => x.id === d.remind); if (it) downloadIcs(it); return; }
 });
@@ -1342,9 +1345,9 @@ $('s-sync-now').addEventListener('click', async () => { setSyncCfg(Object.assign
 $('s-sync-off').addEventListener('click', () => { setSyncCfg({}); renderSync(); toast('Sync is off'); });
 // Clear every past item in one go, with undo (for when the timeline has piled up)
 $('t-all').addEventListener('click', () => {
-  const od = S.upcoming.filter(u => !u.done && u.date < ymd(today())); if (!od.length) return;
-  od.forEach(u => u.done = true); save(); renderTimeline();
-  toast(od.length + ' items ticked', 'Undo', () => { od.forEach(u => u.done = false); save(); renderTimeline(); });
+  const od = S.upcoming.filter(u => !isDone(u) && u.date < ymd(today())); if (!od.length) return;
+  od.forEach(u => setDone(u, true)); save(); renderTimeline();
+  toast(od.length + ' items ticked', 'Undo', () => { od.forEach(u => setDone(u, false)); save(); renderTimeline(); });
 });
 $('s-export').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
