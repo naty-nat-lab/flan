@@ -68,6 +68,7 @@ input.amount{border:0;background:transparent;text-align:center;font-size:44px;fo
 .l-form{padding:4px 16px 16px}.l-form label{margin:14px 0 8px}
 .l-opts .pill{min-height:38px;padding:0 13px;font-size:14px;margin:0 6px 6px 0;border-width:1.5px}
 .l-opts .pill .cardico{margin-right:6px}
+.l-other{position:relative;cursor:pointer;overflow:hidden}.l-other input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;border:0;padding:0}
 .l-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.l-grid4 .pill{margin:0;justify-content:center;padding:0 4px}
 #l-refund label{margin-top:8px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);background:var(--white);border-radius:24px;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;box-shadow:0 6px 24px rgba(107,68,35,.15)}
@@ -230,6 +231,8 @@ button,.btn{font-weight:600}
   </div>
   <div id="l-cands" style="margin-bottom:8px"></div>
   <div class="card l-form">
+  <label>When?</label>
+  <div id="l-when" class="l-opts l-when"></div>
   <label>Pocket</label>
   <div id="l-pockets" class="l-opts l-grid4"></div>
   <label>Paid with</label>
@@ -256,8 +259,8 @@ button,.btn{font-weight:600}
     <button data-btab="salary" role="tab">Salary</button>
   </div>
 
+  <div class="months" id="b-months" role="tablist" aria-label="Pick a month"></div>
   <div data-bsec="overview">
-    <div class="months" id="b-months" role="tablist" aria-label="Pick a month"></div>
     <div class="hero">
       <p class="hero-label" id="b-hero-label">Still available this month</p>
       <p class="big" id="b-left"></p>
@@ -461,7 +464,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 42;
+const APP_VERSION = 43;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -668,11 +671,13 @@ function effBills(mk){
   });
 }
 function activeBills(){ return effBills(monthKey(today())); }
-function billsAllTicked(){ const p = S.billsPaid[monthKey(today())] || []; const a = activeBills(); return a.length > 0 && a.every(b => p.includes(b.id)); }
+function billMk(){ const t = today(); return BT === 'bills' || BT === 'overview' ? monthKey(new Date(t.getFullYear(), t.getMonth() + BM, 1)) : monthKey(t); }
+function billsAllTicked(mk){ mk = mk || monthKey(today()); const p = S.billsPaid[mk] || []; const a = effBills(mk); return a.length > 0 && a.every(b => p.includes(b.id)); }
 // Each bill with this month's status: paid, late (due day passed), soon (within 3 days), or no date.
-function billRows(){
-  const p = S.billsPaid[monthKey(today())] || [], day = today().getDate();
-  return activeBills().map(b => {
+function billRows(mk){
+  const cur = monthKey(today()); mk = mk || cur;
+  const p = S.billsPaid[mk] || [], day = mk < cur ? 32 : mk > cur ? 0 : today().getDate();
+  return effBills(mk).map(b => {
     const due = Number(b.due) || 0, paid = p.includes(b.id);
     const state = paid ? 'paid' : !due ? 'none' : due < day ? 'late' : due - day <= 3 ? 'soon' : 'later';
     return Object.assign({}, b, {dueDay:due, paid, state});
@@ -769,8 +774,11 @@ function syncRefunds(entry){
   (S.refunds || []).filter(r => r.entryId === entry.id && !r.received && r.rule).forEach(r => { const pts = refundParts(r.rule, entry.amount); if (pts[r.part]) r.expected = pts[r.part].amount; r.name = entry.note || r.name; r.date = entry.date; });
 }
 // ---------- render: log ----------
-let L = {pocket:'allowance', cat:'groceries', paid:''};
+let L = {pocket:'allowance', cat:'groceries', paid:'', date:''};
 function renderLog(){
+  { const t = ymd(today()), y = ymd(new Date(today().getTime() - 86400000)), d = L.date || t, other = d !== t && d !== y;
+    $('l-when').innerHTML = '<button class="pill'+(d===t?' on':'')+'" data-lwhen="'+t+'">Today</button><button class="pill'+(d===y?' on':'')+'" data-lwhen="'+y+'">Yesterday</button>'+
+      '<label class="pill l-other'+(other?' on':'')+'">'+(other ? esc(parseYmd(d).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'})) : 'Other day')+'<input type="date" id="l-date" max="'+t+'" value="'+d+'"></label>'; }
   $('l-pockets').innerHTML = POCKETS.map(p => '<button class="pill'+(L.pocket===p.id?' on':'')+'" data-pocket="'+p.id+'">'+esc(p.name)+'</button>').join('');
   if (!L.paid || !acct(L.paid)) L.paid = defaultAcct(L.pocket);
   $('l-paid').innerHTML = accounts().filter(a => !a.savings).map(a => '<button class="pill'+(L.paid===a.id?' on':'')+'" data-paid="'+esc(a.id)+'">'+cardIco(a)+esc(a.name)+'</button>').join('');
@@ -793,14 +801,17 @@ function updateAfter(){
 function saveSpend(){
   const a = num($('l-amt').value);
   if (!isFinite(a) || a <= 0) { toast('Type an amount first'); return; }
-  const ent = {id:uid(), date:ymd(today()), type:'spend', amount:Math.round(a*100)/100, pocket:L.pocket, category:L.cat, note:$('l-note').value.trim(), slip:$('l-slip').checked, paidWith:L.paid || ''};
-  S.entries.push(ent);
+  const when = L.date || ymd(today());
+  const ent = {id:uid(), date:when, type:'spend', amount:Math.round(a*100)/100, pocket:L.pocket, category:L.cat, note:$('l-note').value.trim(), slip:$('l-slip').checked, paidWith:L.paid || ''};
+  S.entries.push(ent); S.entries.sort((x,y) => x.date.localeCompare(y.date));
   const wantsRefund = (L.cat === 'health' || L.pocket === 'health') && L.refund && L.refund !== 'none';
   if (wantsRefund) addRefundsFor(ent, L.refund);
   L.refund = undefined;
   save();
   $('l-amt').value=''; $('l-note').value=''; $('l-slip').checked=false; $('l-cands').innerHTML='';
-  toast(wantsRefund ? 'Saved. Refund added to Money coming back.' : 'Saved'); go('home');
+  const dayTxt = when === ymd(today()) ? '' : ' for ' + parseYmd(when).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+  L.date = '';
+  toast((wantsRefund ? 'Saved' + dayTxt + '. Refund added to Money coming back.' : 'Saved' + dayTxt)); go('home');
 }
 
 // screenshot reading (on-device text recognition, needs internet the first time)
@@ -898,7 +909,7 @@ let billEditMode = false;
 let BT = 'overview';
 let BD = 0, BDM = 'day'; // tapped calendar day, and whether the panel shows that day or the month up to it
 let BM = 0; // Budget overview month: 0 = this month, -1 = last month, -2 = the month before
-function showBudgetTab(){ document.querySelectorAll('[data-bsec]').forEach(el => el.classList.toggle('hidden', el.dataset.bsec !== BT)); document.querySelectorAll('[data-btab]').forEach(b => { b.classList.toggle('on', b.dataset.btab === BT); b.setAttribute('aria-selected', b.dataset.btab === BT); }); }
+function showBudgetTab(){ $('b-months').classList.toggle('hidden', BT !== 'overview' && BT !== 'bills'); document.querySelectorAll('[data-bsec]').forEach(el => el.classList.toggle('hidden', el.dataset.bsec !== BT)); document.querySelectorAll('[data-btab]').forEach(b => { b.classList.toggle('on', b.dataset.btab === BT); b.setAttribute('aria-selected', b.dataset.btab === BT); }); }
 // ---------- render: budget ----------
 function renderBudget(){
   const td = today(), past = BM < 0;
@@ -958,10 +969,10 @@ function renderBudget(){
     '<div class="cal">'+g.days.filter(d => past || d.n <= Math.ceil(g.elapsed / 7) * 7).map(d => d.future ? '<i class="f">'+d.n+'</i>' : '<button class="cd '+(d.spent?'s':'n')+(d.today?' t':'')+(BD === d.n ? ' sel' : '')+'" data-bday="'+d.n+'" aria-label="'+d.n+' '+esc(mName)+'">'+d.n+'</button>').join('')+'</div>'+dayPanel(first, past)+
     '';
   const paid = S.billsPaid[mk] || [];
-  const notTicked = activeBills().filter(b => !paid.includes(b.id));
-  const lateB = billRows().find(b => b.state === 'late');
-  if (lateB && !billsAllTicked()) showFlan('b', {mood:'stare', text:lateB.name+' was due on the '+ordinal(lateB.dueDay)+'. Paid? Tick it. Not paid? Now\u2019s the moment.'}); else
-  showFlan('b', billsAllTicked() ? {mood:'proud', text:'Every euro has a home. Adulting unlocked. Treat yourself to nothing.'}
+  const bmk = monthKey(first);
+  const lateB = billRows(bmk).find(b => b.state === 'late');
+  if (lateB && !billsAllTicked(bmk) && !past) showFlan('b', {mood:'stare', text:lateB.name+' was due on the '+ordinal(lateB.dueDay)+'. Paid? Tick it. Not paid? Now\u2019s the moment.'}); else
+  showFlan('b', billsAllTicked(bmk) ? {mood:'proud', text:'Every euro has a home. Adulting unlocked. Treat yourself to nothing.'}
     : null);
   // Spent per card this month
   const byAcct = {};
@@ -976,7 +987,7 @@ function renderBudget(){
     (onCredit ? '<p class="muted" style="margin-top:6px">'+eur(onCredit)+' of this went on the credit card. It shows up on the next card bill.</p>' : '')
     : '<p class="muted">Nothing logged this month yet. Pick a card when you log a spend and it shows up here.</p>';
   // Bills table
-  const br = billRows(), nPaid = br.filter(b => b.paid).length, totalBills = sum(br);
+  const br = billRows(bmk), nPaid = br.filter(b => b.paid).length, totalBills = sum(br);
   const dueLabel = (b) => b.dueDay ? ordinal(b.dueDay) : 'no date';
   // Meta line: due date and card, left out when the group title already says it.
   const meta = (b, g) => { const bits = [];
@@ -1171,6 +1182,7 @@ const opt = (list, cur) => list.map(x => '<option value="'+esc(x.id)+'"'+(x.id==
 function openEdit(html){ $('edit-body').innerHTML = html; $('edit').classList.remove('hidden'); }
 function closeEdit(){ $('edit').classList.add('hidden'); $('edit-body').innerHTML = ''; }
 let editingId = null, editingBill = null;
+let editingBillMk = '';
 function openEditEntry(id){
   const e = S.entries.find(x => x.id === id); if (!e) return; editingId = id;
   const isSpend = e.type === 'spend';
@@ -1195,7 +1207,7 @@ function saveEditEntry(){
   const v = VIEWS.find(x => !$('v-'+x).classList.contains('hidden')) || 'home'; go(v);
 }
 function openEditBill(id){
-  const mk = monthKey(today()), b = effBills(mk).find(x => x.id === id); if (!b) return; editingBill = id;
+  const mk = billMk(), b = effBills(mk).find(x => x.id === id); if (!b) return; editingBill = id; editingBillMk = mk;
   const hasOne = ((S.billMonth||{})[mk]||{})[id] != null, hasEdit = !!(S.billEdits||{})[id];
   openEdit('<h2 style="margin-top:0">'+esc(b.name)+'</h2>'+
     '<div class="grid2"><div><label for="bb-amt">Amount (\u20ac)</label><input id="bb-amt" inputmode="decimal" value="'+b.amount+'"></div><div><label for="bb-day">Due day</label><input id="bb-day" inputmode="numeric" value="'+(b.dueDay||b.due||'')+'" placeholder="1\u201331"></div></div>'+
@@ -1207,7 +1219,7 @@ function openEditBill(id){
 }
 let billScope = 'once';
 function saveEditBill(){
-  const mk = monthKey(today()), id = editingBill; const a = num($('bb-amt').value), dd = parseInt($('bb-day').value, 10);
+  const mk = editingBillMk || monthKey(today()), id = editingBill; const a = num($('bb-amt').value), dd = parseInt($('bb-day').value, 10);
   if (!isFinite(a) || a < 0) { toast('Type an amount'); return; }
   if (billScope === 'once') { S.billMonth = S.billMonth || {}; (S.billMonth[mk] = S.billMonth[mk] || {})[id] = Math.round(a*100)/100; }
   else { S.billEdits = S.billEdits || {}; S.billEdits[id] = Object.assign(S.billEdits[id] || {}, {amount:Math.round(a*100)/100}); if (S.billMonth && S.billMonth[mk]) delete S.billMonth[mk][id]; }
@@ -1216,11 +1228,13 @@ function saveEditBill(){
 }
 // ---------- every spending bill logs a spend when ticked (savings transfers just tick) ----------
 let payingBill = null;
+let payingMk = '';
 function openPayBill(b){
-  payingBill = b.id;
+  payingBill = b.id; payingMk = billMk();
+  const cur = monthKey(today()), pd = payingMk === cur ? ymd(today()) : (() => { const [y,m] = payingMk.split('-').map(Number); const last = new Date(y, m, 0).getDate(); return ymd(new Date(y, m-1, Math.min(Number(b.due) || last, last))); })();
   const rule = b.refundRule || 'none';
   openEdit('<h2 style="margin-top:0">Paid: '+esc(b.name)+'</h2>'+
-    '<div class="grid2"><div><label for="pb-amt">Amount (\u20ac)</label><input id="pb-amt" inputmode="decimal" value="'+b.amount+'"></div><div><label for="pb-date">Date</label><input id="pb-date" type="date" value="'+ymd(today())+'"></div></div>'+
+    '<div class="grid2"><div><label for="pb-amt">Amount (\u20ac)</label><input id="pb-amt" inputmode="decimal" value="'+b.amount+'"></div><div><label for="pb-date">Date</label><input id="pb-date" type="date" value="'+pd+'"></div></div>'+
     '<label for="pb-paid">Paid with</label><select id="pb-paid">'+opt(accounts().filter(a => !a.savings), b.account || defaultAcct(b.pocket))+'</select>'+
     '<label for="pb-refund">Money back?</label><select id="pb-refund">'+opt([{id:'none', name:'No'}].concat(refundRules()), rule)+'</select>'+
     '<p class="muted" id="pb-calc" style="margin-top:6px"></p>'+
@@ -1231,7 +1245,7 @@ function openPayBill(b){
   $('pb-amt').addEventListener('input', upd); $('pb-refund').addEventListener('change', upd); upd();
 }
 function savePayBill(log){
-  const mk = monthKey(today()), b = effBills(mk).find(x => x.id === payingBill); if (!b) return closeEdit();
+  const mk = payingMk || monthKey(today()), b = effBills(mk).find(x => x.id === payingBill); if (!b) return closeEdit();
   const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
   if (log) {
     const a = num($('pb-amt').value); if (!isFinite(a) || a <= 0) { toast('Type an amount'); return; }
@@ -1270,6 +1284,7 @@ document.addEventListener('click', (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
   const d = t.dataset;
   if (d.go) { if (d.tab) BT = d.tab; else if (d.go === 'budget' && t.closest('nav')) BT = BT; return go(d.go); }
+  if (d.lwhen) { L.date = d.lwhen; return renderLog(); }
   if (d.pocket) { L.pocket = d.pocket; L.paid = defaultAcct(d.pocket); return renderLog(); }
   if (d.paid) { L.paid = d.paid; return renderLog(); }
   if (d.cat) { L.cat = d.cat; return renderLog(); }
@@ -1298,7 +1313,7 @@ document.addEventListener('click', (ev) => {
   if (d.refundo) { const r = S.refunds.find(x => x.id === d.refundo); if (r) { if (r.depositId) S.entries = S.entries.filter(e => e.id !== r.depositId); r.depositId = null; r.received = false; r.receivedAmount = null; r.receivedDate = ''; save(); } return renderBudget(); }
   if (d.bgroup) { const cur = openGroups.has(d.bgroup) ? openGroups.get(d.bgroup) : t.getAttribute('aria-expanded') === 'true'; openGroups.set(d.bgroup, !cur); return renderBudget(); }
   if (d.bill) {
-    const mk = monthKey(today()); const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
+    const mk = billMk(); const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
     const i = p.indexOf(d.bill), b = effBills(mk).find(x => x.id === d.bill);
     if (i < 0 && logsSpend(b)) return openPayBill(b);
     if (i >= 0) { p.splice(i,1); unlogBill(mk, d.bill); } else p.push(d.bill);
@@ -1375,6 +1390,7 @@ $('t-all').addEventListener('click', () => {
   od.forEach(u => setDone(u, true)); save(); renderTimeline();
   toast(od.length + ' items ticked', 'Undo', () => { od.forEach(u => setDone(u, false)); save(); renderTimeline(); });
 });
+document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 'l-date' && ev.target.value) { L.date = ev.target.value > ymd(today()) ? ymd(today()) : ev.target.value; renderLog(); } });
 $('s-export').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'flan-backup-' + ymd(today()) + '.json'; a.click();
