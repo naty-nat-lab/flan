@@ -163,6 +163,12 @@ button,.btn{font-weight:600}
 .g-stats span,.months button,.cal i,.pill,.bmeta{font-size:13px}
 .cal i{font-size:12px}
 .cal i.f{color:#b8a385;background:#f4ede0}
+.cal .cd{font:inherit;font-size:12px;font-weight:600;min-height:0;padding:5px 0;border-radius:999px;border:0;text-align:center}
+.cal .cd.n{background:#cfe8c3;color:#2f6a2b}.cal .cd.s{background:var(--custard2);color:var(--caramel2)}.cal .cd.t{outline:2px solid var(--caramel);outline-offset:1px}
+.cal .cd.sel{background:var(--caramel);color:var(--cream)}
+.dpanel{margin-top:12px;padding-top:12px;border-top:1px solid #f6e3c8}
+.seg2{display:grid;grid-template-columns:1fr 1fr;background:var(--cream);border-radius:999px;padding:3px}.seg2 button{min-height:34px;font-size:13px;border-radius:999px;background:none;color:var(--caramel2)}.seg2 button.on{background:var(--caramel);color:var(--cream)}
+.drow{padding:6px 0}.drow span{font-size:14px}.drow-s{font-size:13px;color:var(--caramel2);padding:3px 0}
 @keyframes flick{0%,80%,100%{transform:rotate(-8deg)}88%{transform:rotate(6deg)}}
 @media (prefers-reduced-motion:reduce){.h-tail{animation:none}}
 .h-pockets{display:flex;gap:8px;margin:28px 0 18px;position:relative;z-index:1}
@@ -455,7 +461,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 41;
+const APP_VERSION = 42;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -890,6 +896,7 @@ function monthGlance(ref){
 const openGroups = new Map();
 let billEditMode = false;
 let BT = 'overview';
+let BD = 0, BDM = 'day'; // tapped calendar day, and whether the panel shows that day or the month up to it
 let BM = 0; // Budget overview month: 0 = this month, -1 = last month, -2 = the month before
 function showBudgetTab(){ document.querySelectorAll('[data-bsec]').forEach(el => el.classList.toggle('hidden', el.dataset.bsec !== BT)); document.querySelectorAll('[data-btab]').forEach(b => { b.classList.toggle('on', b.dataset.btab === BT); b.setAttribute('aria-selected', b.dataset.btab === BT); }); }
 // ---------- render: budget ----------
@@ -948,7 +955,7 @@ function renderBudget(){
     '<div><b style="color:#3d7a3a">'+g.noSpend+'</b><span>no-spend days</span></div>'+
     '<div><b style="color:'+(g.impulse ? '#a3401f' : '#3d7a3a')+'">'+g.impulse+'%</b><span>impulse (slips)</span></div>'+
     '<div><b>'+eur(g.total)+'</b><span>logged</span></div></div>'+
-    '<div class="cal">'+g.days.filter(d => past || d.n <= Math.ceil(g.elapsed / 7) * 7).map(d => '<i class="'+(d.future?'f':d.spent?'s':'n')+(d.today?' t':'')+'" title="'+d.n+'">'+d.n+'</i>').join('')+'</div>'+
+    '<div class="cal">'+g.days.filter(d => past || d.n <= Math.ceil(g.elapsed / 7) * 7).map(d => d.future ? '<i class="f">'+d.n+'</i>' : '<button class="cd '+(d.spent?'s':'n')+(d.today?' t':'')+(BD === d.n ? ' sel' : '')+'" data-bday="'+d.n+'" aria-label="'+d.n+' '+esc(mName)+'">'+d.n+'</button>').join('')+'</div>'+dayPanel(first, past)+
     '';
   const paid = S.billsPaid[mk] || [];
   const notTicked = activeBills().filter(b => !paid.includes(b.id));
@@ -1055,6 +1062,23 @@ function addWait(){
 // One source of truth: a timeline item linked to a card bill (cardBill: id) is done when that bill is paid, and ticking either ticks both.
 function isDone(u){ if (u.cardBill) { const b = S.cardBills.find(x => x.id === u.cardBill); if (b) return !!b.paid; } return !!u.done; }
 function setDone(u, v){ u.done = v; if (u.cardBill) { const b = S.cardBills.find(x => x.id === u.cardBill); if (b) b.paid = v; } }
+// Tap a day in the month calendar: what was spent that day, or the month up to that day, split by category.
+function dayPanel(first, past){
+  if (!BD) return '<p class="muted" style="margin-top:10px;text-align:center">Tap a day to see where the money went.</p>';
+  const day = new Date(first.getFullYear(), first.getMonth(), BD), k = ymd(day);
+  const list = spendsIn(e => !isBillSpend(e) && (BDM === 'day' ? e.date === k : (parseYmd(e.date) >= first && e.date <= k)));
+  const tot = sum(list), by = {};
+  list.forEach(e => { const c = catName(e.category) || pocketName(e.pocket) || 'Other'; by[c] = (by[c] || 0) + e.amount; });
+  const rows = Object.entries(by).sort((a,b) => b[1] - a[1]);
+  const label = day.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+  return '<div class="dpanel">'+
+    '<div class="seg2"><button class="'+(BDM==='day'?'on':'')+'" data-bdm="day">'+esc(label)+'</button><button class="'+(BDM==='upto'?'on':'')+'" data-bdm="upto">1\u2013'+BD+' '+esc(day.toLocaleDateString('en-GB', {month:'short'}))+'</button></div>'+
+    (list.length ? '<div class="row" style="margin:10px 0 4px"><span class="muted">'+list.length+(list.length === 1 ? ' spend' : ' spends')+'</span><b style="font-size:18px">'+eur(tot)+'</b></div>'+
+      rows.map(([c,v]) => '<div class="drow"><div class="row"><span>'+esc(c)+'</span><b>'+eur(v)+'</b></div><div class="bar" style="height:6px;margin-top:4px"><i style="width:'+(v/tot*100)+'%"></i></div></div>').join('')+
+      (BDM === 'day' ? '<div style="margin-top:8px">'+list.map(e => '<div class="row drow-s"><span>'+esc(e.note || catName(e.category) || 'Spend')+'</span><span>'+eur(e.amount)+'</span></div>').join('')+'</div>' : '')
+    : '<p class="muted" style="margin:12px 0 4px;text-align:center">'+(BDM === 'day' ? 'No spend that day. \ud83c\udf31' : 'Nothing logged yet.')+'</p>')+
+    '</div>';
+}
 function renderTimeline(){
   const items = S.upcoming.slice().sort((a,b) => a.date.localeCompare(b.date));
   const od = items.filter(u => !isDone(u) && u.date < ymd(today()));
@@ -1261,7 +1285,9 @@ document.addEventListener('click', (ev) => {
   if (d.editdel) { const gone = S.entries.find(e => e.id === editingId); S.entries = S.entries.filter(e => e.id !== editingId); save(); closeEdit(); const v = VIEWS.find(x => !$('v-'+x).classList.contains('hidden')) || 'home'; go(v); if (gone) toast('Entry deleted', 'Undo', () => { S.entries.push(gone); S.entries.sort((a,b) => a.date.localeCompare(b.date)); save(); go(v); }); return; }
   if (d.hpocket !== undefined) { H.pocket = d.hpocket; return renderHistory(); }
   if (d.btab) { BT = d.btab; showBudgetTab(); window.scrollTo(0,0); return; }
-  if (d.bmonth != null) { BM = Number(d.bmonth); renderBudget(); return; }
+  if (d.bmonth != null) { BM = Number(d.bmonth); BD = 0; renderBudget(); return; }
+  if (d.bday) { const n = Number(d.bday); BD = BD === n ? 0 : n; renderBudget(); return; }
+  if (d.bdm) { BDM = d.bdm; renderBudget(); return; }
   if (d.billmode) { billEditMode = !billEditMode; return renderBudget(); }
   if (d.billedit) return openEditBill(d.billedit);
   if (d.bbscope) { billScope = d.bbscope; $('bb-once').classList.toggle('on', billScope === 'once'); $('bb-always').classList.toggle('on', billScope === 'always'); return; }
