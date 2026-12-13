@@ -107,9 +107,11 @@ nav button.on{background:#fffdf7;border:2px solid var(--line);color:var(--ink);f
 .cal i.n{background:#cfe8c3;color:#2f6a2b}.cal i.s{background:var(--custard2);color:var(--caramel2)}.cal i.f{background:#f7f1e6;color:#cdbb9f}
 .cal i.t{outline:2px solid var(--caramel);outline-offset:1px}
 .key{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:4px}.key.n{background:#cfe8c3}.key.s{background:var(--custard2)}
-.bgroup{display:grid;grid-template-columns:30px 1fr auto 18px;align-items:center;gap:10px;width:100%;background:none;color:var(--ink);border-radius:0;min-height:56px;padding:8px 2px;border-bottom:1px solid #f6e3c8;font-weight:600;text-align:left}
+.bgroup{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:10px;width:100%;background:none;color:var(--ink);border-radius:0;min-height:56px;padding:8px 2px;border-bottom:1px solid #f6e3c8;font-weight:600;text-align:left}
 .bgroup .box{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--caramel2)}
 .bgroup.done{background:#f4faef}.bgroup.done .box{background:#5f9a55;border-color:#5f9a55;color:#fff;font-size:15px}
+.bg-main{display:grid;grid-template-columns:1fr auto 18px;align-items:center;gap:10px;background:none;color:var(--ink);border-radius:0;min-height:44px;padding:0;text-align:left;font-weight:600}
+.bg-tick{min-height:0;padding:0;background:var(--white);cursor:pointer}.bgroup.done .bg-tick{background:#5f9a55}
 .bgroup .chev{transition:transform .2s;color:var(--caramel2)}.bgroup.open .chev{transform:rotate(90deg)}
 .bill.sub{padding-left:22px;grid-template-columns:30px 1fr auto;background:#fffcf5}
 .bill.sub.done{background:#f4faef}
@@ -464,7 +466,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 43;
+const APP_VERSION = 44;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -1009,9 +1011,9 @@ function renderBudget(){
     const accs = [...new Set(kids.map(x => x.account).filter(Boolean))];
     const g = {day: days.length === 1 && kids.every(x => x.dueDay) ? days[0] : null, acct: accs.length === 1 && kids.every(x => x.account) ? accs[0] : null};
     const st = all ? '' : kids.some(x => x.state === 'late') ? 'late' : kids.some(x => x.state === 'soon') ? 'soon' : days.length ? '' : 'none';
-    parts.push('<button class="bgroup'+(all?' done':'')+(open?' open':'')+'" data-bgroup="'+esc(b.group)+'" aria-expanded="'+open+'"><span class="box">'+(all?'\u2713':np+'/'+kids.length)+'</span>'+
+    parts.push('<div class="bgroup'+(all?' done':'')+(open?' open':'')+'"><button class="box bg-tick" data-bgtick="'+esc(b.group)+'" aria-label="'+(all ? 'Untick all '+esc(b.group) : 'Tick all '+esc(b.group))+'">'+(all?'\u2713':np+'/'+kids.length)+'</button><button class="bg-main" data-bgroup="'+esc(b.group)+'" aria-expanded="'+open+'">'+
       '<span><span class="bname">'+esc(b.group)+'</span><span class="bmeta"><span>'+kids.length+' bills'+(all ? ' \u00b7 all paid' : '')+'</span>'+(g.day ? ' \u00b7 <span class="'+(all ? '' : st)+'">'+(st === 'late' && !all ? 'late \u00b7 ' : '')+ordinal(g.day)+'</span>' : '')+(g.acct && acct(g.acct) ? ' \u00b7 '+acctChip(g.acct) : '')+'</span></span>'+
-      '<b>'+eur(sum(kids))+'</b><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>');
+      '<b>'+eur(sum(kids))+'</b><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>');
     if (open) kids.forEach(k => parts.push(billRow(k, true, g)));
   });
   $('b-bills').innerHTML = br.length ? '<div class="bills-head'+(br.some(b => !b.paid && b.state === 'late') ? ' late' : '')+'"><div class="row"><span style="display:flex;align-items:center;gap:10px"><b style="font-size:18px">Bills</b><button class="editbtn" data-billmode="1">'+(billEditMode ? '\u2713 Done' : '\u270e Edit')+'</button></span><span><b style="font-size:18px">'+eur(totalBills)+'</b> <span style="font-size:12px;font-weight:700">/ month</span></span></div>'+
@@ -1259,6 +1261,17 @@ function savePayBill(log){
   save(); closeEdit(); renderBudget(); toast(log ? 'Paid and logged' + (withRefund ? ', refund added' : '') : 'Ticked');
 }
 // Unticking a bill removes the spend it logged (and refunds still waiting for it).
+// Tick a bill and log its spend with the usual amount (used by "tick all" on a group).
+function quickPayBill(b, mk){
+  const p = S.billsPaid[mk] = S.billsPaid[mk] || []; if (p.includes(b.id)) return;
+  p.push(b.id); if (!logsSpend(b)) return;
+  const cur = monthKey(today()), [y,m] = mk.split('-').map(Number), last = new Date(y, m, 0).getDate();
+  const date = mk === cur ? ymd(today()) : ymd(new Date(y, m-1, Math.min(Number(b.due) || last, last)));
+  const ent = {id:uid(), date, type:'spend', amount:Math.round((Number(b.amount) || 0)*100)/100, pocket:b.pocket || '', category:b.category || b.pocket || 'bills', note:b.name, slip:false, paidWith:b.account || defaultAcct(b.pocket), bill:b.id};
+  S.entries.push(ent); S.entries.sort((x,z) => x.date.localeCompare(z.date));
+  if (b.refundRule && b.refundRule !== 'none') addRefundsFor(ent, b.refundRule);
+  S.billEntries = S.billEntries || {}; (S.billEntries[mk] = S.billEntries[mk] || {})[b.id] = ent.id;
+}
 function unlogBill(mk, id){
   const eid = ((S.billEntries || {})[mk] || {})[id]; if (!eid) return;
   S.entries = S.entries.filter(e => e.id !== eid);
@@ -1311,6 +1324,15 @@ document.addEventListener('click', (ev) => {
   if (d.refgot) return openRefundSheet(d.refgot);
   if (d.refdel) { const gone = S.refunds.find(r => r.id === d.refdel); S.refunds = S.refunds.filter(r => r.id !== d.refdel); save(); renderBudget(); if (gone) toast('Removed', 'Undo', () => { S.refunds.push(gone); save(); renderBudget(); }); return; }
   if (d.refundo) { const r = S.refunds.find(x => x.id === d.refundo); if (r) { if (r.depositId) S.entries = S.entries.filter(e => e.id !== r.depositId); r.depositId = null; r.received = false; r.receivedAmount = null; r.receivedDate = ''; save(); } return renderBudget(); }
+  if (d.bgtick) {
+    const mk = billMk(), kids = billRows(mk).filter(x => x.group === d.bgtick), all = kids.every(k => k.paid);
+    const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
+    if (all) { kids.forEach(k => { const i = p.indexOf(k.id); if (i >= 0) p.splice(i, 1); unlogBill(mk, k.id); }); save(); renderBudget(); toast(d.bgtick + ' unticked'); return; }
+    const todo = kids.filter(k => !k.paid); todo.forEach(k => quickPayBill(effBills(mk).find(x => x.id === k.id) || k, mk)); save(); renderBudget();
+    const logged = todo.filter(k => logsSpend(k)).length;
+    toast(todo.length + (todo.length === 1 ? ' bill' : ' bills') + ' ticked' + (logged ? ' and logged' : ''), 'Undo', () => { todo.forEach(k => { const i = p.indexOf(k.id); if (i >= 0) p.splice(i, 1); unlogBill(mk, k.id); }); save(); renderBudget(); });
+    return;
+  }
   if (d.bgroup) { const cur = openGroups.has(d.bgroup) ? openGroups.get(d.bgroup) : t.getAttribute('aria-expanded') === 'true'; openGroups.set(d.bgroup, !cur); return renderBudget(); }
   if (d.bill) {
     const mk = billMk(); const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
