@@ -466,7 +466,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 45;
+const APP_VERSION = 46;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -920,8 +920,8 @@ function renderBudget(){
   const now = past ? new Date(nextFirst.getTime() - 86400000) : td, mk = monthKey(first);
   const mName = first.toLocaleDateString('en-GB', {month:'long'});
   $('b-month').textContent = first.toLocaleDateString('en-GB', {month:'long', year:'numeric'}) + ' · ' + (past ? 'looking back' : daysBetween(td, nextFirst) + ' days left');
-  // Month picker: the last 3 months, bar height = everyday spending logged (bills left out)
-  { const ms = [-2,-1,0].map(o => { const f = new Date(td.getFullYear(), td.getMonth() + o, 1), n = new Date(f.getFullYear(), f.getMonth()+1, 1); return {o, f, v: sum(spendsIn(e => { const d = parseYmd(e.date); return !isBillSpend(e) && d >= f && d < n; }))}; });
+  // Month picker: the last 3 months, bar height = everything logged that month (bills included)
+  { const ms = [-2,-1,0].map(o => { const f = new Date(td.getFullYear(), td.getMonth() + o, 1), n = new Date(f.getFullYear(), f.getMonth()+1, 1); return {o, f, v: sum(spendsIn(e => { const d = parseYmd(e.date); return d >= f && d < n; }))}; });
     const mx = Math.max(1, ...ms.map(m => m.v));
     const st = S.schedule && S.schedule.length ? [...S.schedule].sort((a,b) => a.from.localeCompare(b.from))[0].from.slice(0,7) : '';
     $('b-months').innerHTML = ms.map(m => '<button role="tab" aria-selected="'+(m.o === BM)+'" class="'+(m.o === BM ? 'on' : '')+'" data-bmonth="'+m.o+'"'+(st && monthKey(m.f) < st ? ' disabled aria-label="Not tracked yet"' : '')+'><span class="mb"><i style="height:'+(m.v ? Math.max(8, m.v / mx * 100) : 0)+'%"></i></span>'+esc(m.f.toLocaleDateString('en-GB', {month:'short'}))+'<b>'+(st && monthKey(m.f) < st ? '\u2013' : eur(m.v))+'</b></button>').join(''); }
@@ -929,8 +929,9 @@ function renderBudget(){
   let total = 0, spentAll = 0;
   const lean = S.budgetsFrom && mk < S.budgetsFrom;
   $('b-lean').classList.toggle('hidden', !lean);
-  $('b-cats').innerHTML = (CATS.filter(c => c.id !== 'fun').map(c => {
+  $('b-cats').innerHTML = (CATS.filter(c => c.id !== 'fun').concat([BILL_CAT]).map(c => {
     const budget = lean ? 0 : (S.budgets[c.id] || 0), spent = sum(monthSpends.filter(e => e.category === c.id));
+    if (c.id === 'bills') return spent ? {v:spent, h:'<div style="padding:10px 0;border-bottom:1px solid #f6e3c8"><div class="row"><b>Bills</b><b>'+eur(spent)+'</b></div><p class="muted" style="font-size:13px">rent, utilities and other ticked bills</p></div>'} : null;
     if (lean) { spentAll += spent; return spent ? {v:spent, h:'<div style="padding:10px 0;border-bottom:1px solid #f6e3c8"><div class="row"><b style="font-weight:700">'+esc(c.name)+'</b><b>'+eur(spent)+'</b></div><div class="bar" style="height:6px;margin-top:6px"><i style="width:'+Math.min(100, spent / Math.max(1, sum(monthSpends.filter(e => e.category !== 'fun' && !isBillSpend(e)))) * 100)+'%"></i></div></div>'} : null; }
     total += budget; spentAll += spent;
     const pct = budget ? Math.min(100, spent / budget * 100) : 0;
@@ -967,7 +968,7 @@ function renderBudget(){
     '<div class="g-stats">'+
     '<div><b style="color:#3d7a3a">'+g.noSpend+'</b><span>no-spend days</span></div>'+
     '<div><b style="color:'+(g.impulse ? '#a3401f' : '#3d7a3a')+'">'+g.impulse+'%</b><span>impulse (slips)</span></div>'+
-    '<div><b>'+eur(g.total)+'</b><span>logged</span></div></div>'+
+    '<div><b>'+eur(g.total)+'</b><span>everyday</span></div></div>'+
     '<div class="cal">'+g.days.filter(d => past || d.n <= Math.ceil(g.elapsed / 7) * 7).map(d => d.future ? '<i class="f">'+d.n+'</i>' : '<button class="cd '+(d.spent?'s':'n')+(d.today?' t':'')+(BD === d.n ? ' sel' : '')+'" data-bday="'+d.n+'" aria-label="'+d.n+' '+esc(mName)+'">'+d.n+'</button>').join('')+'</div>'+dayPanel(first, past)+
     '';
   const paid = S.billsPaid[mk] || [];
@@ -1079,7 +1080,7 @@ function setDone(u, v){ u.done = v; if (u.cardBill) { const b = S.cardBills.find
 function dayPanel(first, past){
   if (!BD) return '<p class="muted" style="margin-top:10px;text-align:center">Tap a day to see where the money went.</p>';
   const day = new Date(first.getFullYear(), first.getMonth(), BD), k = ymd(day);
-  const list = spendsIn(e => !isBillSpend(e) && (BDM === 'day' ? e.date === k : (parseYmd(e.date) >= first && e.date <= k)));
+  const list = spendsIn(e => (BDM === 'day' ? e.date === k : (parseYmd(e.date) >= first && e.date <= k)));
   const tot = sum(list), by = {};
   list.forEach(e => { const c = catName(e.category) || pocketName(e.pocket) || 'Other'; by[c] = (by[c] || 0) + e.amount; });
   const rows = Object.entries(by).sort((a,b) => b[1] - a[1]);
