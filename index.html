@@ -466,7 +466,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 47;
+const APP_VERSION = 48;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -664,7 +664,7 @@ function waitDay(it){ return daysBetween(parseYmd(it.start), today()); }
 // Your own changes to bills live on this phone (billEdits = from now on, billMonth = one month only), so plan updates never undo them.
 function effBills(mk){
   const ed = S.billEdits || {}, mo = (S.billMonth || {})[mk] || {};
-  return S.bills.filter(b => !b.from || b.from <= mk).map(b => {
+  return S.bills.concat(S.myBills || []).filter(b => b.once ? b.once === mk : (!b.from || b.from <= mk)).map(b => {
     const x = Object.assign({}, b, ed[b.id] || {});
     // A one-month change is a number (old: amount only) or {amount, name}
     const m1 = mo[b.id] == null ? null : (typeof mo[b.id] === 'object' ? mo[b.id] : {amount: mo[b.id]});
@@ -1023,8 +1023,8 @@ function renderBudget(){
   $('b-bills').innerHTML = br.length ? '<div class="bills-head'+(br.some(b => !b.paid && b.state === 'late') ? ' late' : '')+'"><div class="row"><span style="display:flex;align-items:center;gap:10px"><b style="font-size:18px">Bills</b><button class="editbtn" data-billmode="1">'+(billEditMode ? '\u2713 Done' : '\u270e Edit')+'</button></span><span><b style="font-size:18px">'+eur(totalBills)+'</b> <span style="font-size:12px;font-weight:700">/ month</span></span></div>'+
     '<div class="row" style="margin-top:8px;font-size:13px;font-weight:700"><span>'+nPaid+' of '+br.length+' paid</span><span>'+eur(sum(br.filter(b => !b.paid)))+' still to pay</span></div>'+
     '<div class="bar" style="height:8px;margin-top:6px;background:rgba(255,255,255,.7)"><i style="width:'+(br.length ? nPaid/br.length*100 : 0)+'%;background:#5f9a55"></i></div></div>'+
-    '<div class="bills-body">' + parts.join('') + '</div>'
-    : '<div class="card"><p class="muted">No bills yet. Ask Claude to add them to your plan.</p></div>';
+    '<div class="bills-body">' + parts.join('') + '<button class="linkbtn" data-billadd="1" style="display:block;margin:10px auto 6px">+ Add a bill or health cost</button></div>'
+    : '<div class="card"><p class="muted">No bills yet.</p><button class="small wide" data-billadd="1" style="margin-top:8px">+ Add a bill</button></div>';
   renderRefunds();
   showBudgetTab();
 }
@@ -1221,21 +1221,46 @@ function openEditBill(id){
     '<label>Change it for</label><div class="grid2"><button class="pill on" id="bb-once" data-bbscope="once" style="margin:0">Just this month</button><button class="pill" id="bb-always" data-bbscope="always" style="margin:0">Every month</button></div>'+
     '<p class="muted" style="margin-top:8px">Health costs change a lot? Use \u201cJust this month\u201d. Name and amount follow your choice. The due day applies every month. Your changes stay on this phone and plan updates won\u2019t undo them.</p>'+
     '<div class="grid2" style="margin-top:14px"><button class="ghost" data-editclose="1">Cancel</button><button data-billsave="1">Save</button></div>'+
-    ((hasOne || hasEdit) ? '<button class="small ghost wide" data-billreset="1" style="margin-top:10px">Back to the planned amount</button>' : ''));
+    ((hasOne || hasEdit) ? '<button class="small ghost wide" data-billreset="1" style="margin-top:10px">Back to the planned amount</button>' : '')+
+    ((S.myBills || []).some(x => x.id === id) ? '<button class="linkbtn" data-billdel="1" style="display:block;margin:12px auto 0;color:#a3401f">Delete this bill</button>' : ''));
   billScope = 'once';
 }
 let billScope = 'once';
+let addScope = 'always';
+function openAddBill(){
+  const mk = billMk(), groups = [...new Set(S.bills.concat(S.myBills || []).map(b => b.group).filter(Boolean))];
+  const mName = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)) - 1, 1).toLocaleDateString('en-GB', {month:'long'});
+  addScope = 'always';
+  openEdit('<h2 style="margin-top:0">Add a bill</h2>'+
+    '<label for="ab-name" style="margin-top:0">Name</label><input id="ab-name" placeholder="e.g. Dentist, Gym, Netflix">'+
+    '<div class="grid2"><div><label for="ab-amt">Amount (\u20ac)</label><input id="ab-amt" inputmode="decimal" placeholder="0.00"></div><div><label for="ab-day">Due day</label><input id="ab-day" inputmode="numeric" placeholder="optional"></div></div>'+
+    '<label for="ab-group">Group</label><select id="ab-group"><option value="">No group</option>'+groups.map(g => '<option'+(g === 'Health' ? ' selected' : '')+'>'+esc(g)+'</option>').join('')+'</select>'+
+    '<label for="ab-paid">Paid with</label><select id="ab-paid">'+opt(accounts().filter(a => !a.savings), 'rev')+'</select>'+
+    '<label>How often?</label><div class="grid2"><button class="pill" id="ab-once" data-abscope="once" style="margin:0">Just '+esc(mName)+'</button><button class="pill on" id="ab-always" data-abscope="always" style="margin:0">Every month</button></div>'+
+    '<p class="muted" style="margin-top:8px">Health ones come out of the Health pocket and expect 80% back. Bills you add stay on this phone.</p>'+
+    '<div class="grid2" style="margin-top:14px"><button class="ghost" data-editclose="1">Cancel</button><button data-billaddsave="1">Add</button></div>');
+}
+function saveAddBill(){
+  const mk = billMk(), name = $('ab-name').value.trim(), a = num($('ab-amt').value), dd = parseInt($('ab-day').value, 10), group = $('ab-group').value;
+  if (!name) { toast('Give it a name'); return; } if (!isFinite(a) || a <= 0) { toast('Type an amount'); return; }
+  const b = {id:'my' + uid(), name, amount:Math.round(a*100)/100, account:$('ab-paid').value, mine:true};
+  if (dd >= 1 && dd <= 31) b.due = dd;
+  if (group) b.group = group;
+  if (group === 'Health') Object.assign(b, {pocket:'health', category:'health', kind:'spending', refundRule:S.defaultRefundRule || 'r80'});
+  if (addScope === 'once') b.once = mk; else b.from = mk;
+  S.myBills = (S.myBills || []).concat(b); save(); closeEdit(); renderBudget(); toast(name + ' added');
+}
 function saveEditBill(){
   const mk = editingBillMk || monthKey(today()), id = editingBill; const a = num($('bb-amt').value), dd = parseInt($('bb-day').value, 10);
   if (!isFinite(a) || a < 0) { toast('Type an amount'); return; }
-  const nm = ($('bb-name').value || '').trim(), base = Object.assign({}, S.bills.find(x => x.id === id) || {}, (S.billEdits || {})[id] || {});
+  const nm = ($('bb-name').value || '').trim(), base = Object.assign({}, S.bills.concat(S.myBills || []).find(x => x.id === id) || {}, (S.billEdits || {})[id] || {});
   if (billScope === 'once') {
     // Name and amount for this month only; the rest of the year keeps the usual ones.
     S.billMonth = S.billMonth || {}; const one = {amount:Math.round(a*100)/100}; if (nm && nm !== base.name) one.name = nm;
     (S.billMonth[mk] = S.billMonth[mk] || {})[id] = one;
   } else {
     S.billEdits = S.billEdits || {}; const ev = Object.assign(S.billEdits[id] || {}, {amount:Math.round(a*100)/100});
-    const orig = (S.bills.find(x => x.id === id) || {}).name; if (nm) { if (nm === orig) delete ev.name; else ev.name = nm; }
+    const orig = (S.bills.concat(S.myBills || []).find(x => x.id === id) || {}).name; if (nm) { if (nm === orig) delete ev.name; else ev.name = nm; }
     S.billEdits[id] = ev; if (S.billMonth && S.billMonth[mk]) delete S.billMonth[mk][id];
   }
   if (dd >= 1 && dd <= 31) { S.billEdits = S.billEdits || {}; S.billEdits[id] = Object.assign(S.billEdits[id] || {}, {due:dd}); }
@@ -1333,6 +1358,10 @@ document.addEventListener('click', (ev) => {
   if (d.billedit) return openEditBill(d.billedit);
   if (d.bbscope) { billScope = d.bbscope; $('bb-once').classList.toggle('on', billScope === 'once'); $('bb-always').classList.toggle('on', billScope === 'always'); return; }
   if (d.billsave) return saveEditBill();
+  if (d.billadd) return openAddBill();
+  if (d.billaddsave) return saveAddBill();
+  if (d.abscope) { addScope = d.abscope; $('ab-once').classList.toggle('on', addScope === 'once'); $('ab-always').classList.toggle('on', addScope === 'always'); return; }
+  if (d.billdel) { const gone = (S.myBills || []).find(x => x.id === editingBill); if (!gone) return; S.myBills = S.myBills.filter(x => x.id !== gone.id); save(); closeEdit(); renderBudget(); toast(gone.name + ' deleted', 'Undo', () => { S.myBills = (S.myBills || []).concat(gone); save(); renderBudget(); }); return; }
   if (d.billreset) { const mk = editingBillMk || monthKey(today()); if (S.billMonth && S.billMonth[mk]) delete S.billMonth[mk][editingBill]; if (S.billEdits) delete S.billEdits[editingBill]; save(); closeEdit(); toast('Back to the plan'); return renderBudget(); }
   if (d.refgot) return openRefundSheet(d.refgot);
   if (d.refdel) { const gone = S.refunds.find(r => r.id === d.refdel); S.refunds = S.refunds.filter(r => r.id !== d.refdel); save(); renderBudget(); if (gone) toast('Removed', 'Undo', () => { S.refunds.push(gone); save(); renderBudget(); }); return; }
