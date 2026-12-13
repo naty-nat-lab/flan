@@ -466,7 +466,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 44;
+const APP_VERSION = 45;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -1211,10 +1211,11 @@ function saveEditEntry(){
 function openEditBill(id){
   const mk = billMk(), b = effBills(mk).find(x => x.id === id); if (!b) return; editingBill = id; editingBillMk = mk;
   const hasOne = ((S.billMonth||{})[mk]||{})[id] != null, hasEdit = !!(S.billEdits||{})[id];
-  openEdit('<h2 style="margin-top:0">'+esc(b.name)+'</h2>'+
+  openEdit('<h2 style="margin-top:0">Edit bill</h2>'+
+    '<label for="bb-name" style="margin-top:0">Name</label><input id="bb-name" value="'+esc(b.name)+'">'+
     '<div class="grid2"><div><label for="bb-amt">Amount (\u20ac)</label><input id="bb-amt" inputmode="decimal" value="'+b.amount+'"></div><div><label for="bb-day">Due day</label><input id="bb-day" inputmode="numeric" value="'+(b.dueDay||b.due||'')+'" placeholder="1\u201331"></div></div>'+
-    '<label>Change it for</label><div class="grid2"><button class="pill on" id="bb-once" data-bbscope="once" style="margin:0">Just '+today().toLocaleDateString('en-GB',{month:'long'})+'</button><button class="pill" id="bb-always" data-bbscope="always" style="margin:0">Every month</button></div>'+
-    '<p class="muted" style="margin-top:8px">Health costs change a lot? Use \u201cJust this month\u201d. Your changes stay on this phone and plan updates won\u2019t undo them.</p>'+
+    '<label>Change the amount for</label><div class="grid2"><button class="pill on" id="bb-once" data-bbscope="once" style="margin:0">Just this month</button><button class="pill" id="bb-always" data-bbscope="always" style="margin:0">Every month</button></div>'+
+    '<p class="muted" style="margin-top:8px">Health costs change a lot? Use \u201cJust this month\u201d. The name and due day apply every month. Your changes stay on this phone and plan updates won\u2019t undo them.</p>'+
     '<div class="grid2" style="margin-top:14px"><button class="ghost" data-editclose="1">Cancel</button><button data-billsave="1">Save</button></div>'+
     ((hasOne || hasEdit) ? '<button class="small ghost wide" data-billreset="1" style="margin-top:10px">Back to the planned amount</button>' : ''));
   billScope = 'once';
@@ -1226,6 +1227,8 @@ function saveEditBill(){
   if (billScope === 'once') { S.billMonth = S.billMonth || {}; (S.billMonth[mk] = S.billMonth[mk] || {})[id] = Math.round(a*100)/100; }
   else { S.billEdits = S.billEdits || {}; S.billEdits[id] = Object.assign(S.billEdits[id] || {}, {amount:Math.round(a*100)/100}); if (S.billMonth && S.billMonth[mk]) delete S.billMonth[mk][id]; }
   if (dd >= 1 && dd <= 31) { S.billEdits = S.billEdits || {}; S.billEdits[id] = Object.assign(S.billEdits[id] || {}, {due:dd}); }
+  const nm = ($('bb-name').value || '').trim(), orig = (S.bills.find(x => x.id === id) || {}).name;
+  if (nm) { S.billEdits = S.billEdits || {}; if (nm === orig) { if (S.billEdits[id]) delete S.billEdits[id].name; } else S.billEdits[id] = Object.assign(S.billEdits[id] || {}, {name:nm}); }
   save(); closeEdit(); toast('Bill updated'); renderBudget();
 }
 // ---------- every spending bill logs a spend when ticked (savings transfers just tick) ----------
@@ -1320,7 +1323,7 @@ document.addEventListener('click', (ev) => {
   if (d.billedit) return openEditBill(d.billedit);
   if (d.bbscope) { billScope = d.bbscope; $('bb-once').classList.toggle('on', billScope === 'once'); $('bb-always').classList.toggle('on', billScope === 'always'); return; }
   if (d.billsave) return saveEditBill();
-  if (d.billreset) { const mk = monthKey(today()); if (S.billMonth && S.billMonth[mk]) delete S.billMonth[mk][editingBill]; if (S.billEdits) delete S.billEdits[editingBill]; save(); closeEdit(); toast('Back to the plan'); return renderBudget(); }
+  if (d.billreset) { const mk = editingBillMk || monthKey(today()); if (S.billMonth && S.billMonth[mk]) delete S.billMonth[mk][editingBill]; if (S.billEdits) delete S.billEdits[editingBill]; save(); closeEdit(); toast('Back to the plan'); return renderBudget(); }
   if (d.refgot) return openRefundSheet(d.refgot);
   if (d.refdel) { const gone = S.refunds.find(r => r.id === d.refdel); S.refunds = S.refunds.filter(r => r.id !== d.refdel); save(); renderBudget(); if (gone) toast('Removed', 'Undo', () => { S.refunds.push(gone); save(); renderBudget(); }); return; }
   if (d.refundo) { const r = S.refunds.find(x => x.id === d.refundo); if (r) { if (r.depositId) S.entries = S.entries.filter(e => e.id !== r.depositId); r.depositId = null; r.received = false; r.receivedAmount = null; r.receivedDate = ''; save(); } return renderBudget(); }
