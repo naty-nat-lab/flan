@@ -466,7 +466,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 48;
+const APP_VERSION = 49;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['name','partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -598,8 +598,12 @@ function weeklyAmount(d){
 function inWeek(e, mon){ const d = parseYmd(e.date); return d >= mon && daysBetween(mon, d) < 7; }
 function spendsIn(pred){ return S.entries.filter(e => e.type === 'spend' && pred(e)); }
 function sum(list){ return list.reduce((a,e)=>a+e.amount, 0); }
+// A pocket can't pay for something from before it existed: spends dated before its first deposit
+// (e.g. a November bill ticked later) still count as spending, but not against the pocket's balance.
+function pocketStart(id){ const d = S.entries.filter(e => e.type === 'deposit' && e.pocket === id).map(e => e.date).sort()[0]; return d || ''; }
 function pocketBalance(id){
-  return sum(S.entries.filter(e => e.type === 'deposit' && e.pocket === id)) - sum(spendsIn(e => e.pocket === id));
+  const st = pocketStart(id);
+  return sum(S.entries.filter(e => e.type === 'deposit' && e.pocket === id)) - sum(spendsIn(e => e.pocket === id && (!st || e.date >= st)));
 }
 // 'moved' = allowance money sent elsewhere (e.g. to the bills account). It isn't spending, but it's no longer available.
 // A negative 'moved' = money that came into the allowance (a payback, a rollover from elsewhere).
