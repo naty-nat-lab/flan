@@ -283,9 +283,16 @@ button,.btn{font-weight:600}
   <div data-bsec="salary">
     <div class="card" id="b-salary">
       <p class="muted">Type what landed in your account. Flan works out where every euro goes, using your bills, savings and allowance.</p>
-      <div class="grid2"><div><label for="sal-amt">Salary in (€)</label><input id="sal-amt" inputmode="decimal" placeholder="0.00"></div><div><label for="sal-cash">Cash to deposit (€)</label><input id="sal-cash" inputmode="decimal" placeholder="0.00"></div></div>
+      <div class="grid2"><div><label for="sal-amt">Salary in (€)</label><input id="sal-amt" inputmode="decimal" placeholder="0.00"></div><div><label for="sal-cash" id="sal-cash-l">Rent cash from your partner (€)</label><input id="sal-cash" inputmode="decimal" placeholder="0.00"></div></div>
     </div>
     <div id="sal-out"></div>
+    <h2>Got other cash?</h2>
+    <div class="card" id="cash-card">
+      <p class="muted" style="margin-top:0">A gift, a payback, something you sold. Pick where it goes and Flan adds it there.</p>
+      <div class="grid2"><div><label for="cash-amt">Amount (€)</label><input id="cash-amt" inputmode="decimal" placeholder="0.00"></div><div><label for="cash-note">From</label><input id="cash-note" placeholder="e.g. birthday"></div></div>
+      <label>Put it in</label><div id="cash-to" class="l-opts"></div>
+      <button class="wide" id="cash-add" style="margin-top:12px">Add the cash</button>
+    </div>
   </div>
 </section>
 
@@ -453,7 +460,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 52;
+const APP_VERSION = 53;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -888,6 +895,23 @@ function salarySplit(salary, cash){
   const left = Math.round((totalIn - out)*100)/100;
   return {lanes, totalIn, out, left, leftTo:cfg.leftoverTo || ''};
 }
+let cashTo = 'allowance';
+function renderCash(){
+  const opts = [{id:'allowance', name:'This week\u2019s allowance'}].concat(POCKETS.filter(p => p.id !== 'allowance').map(p => ({id:p.id, name:p.name})), [{id:'', name:'Bank, no pocket'}]);
+  $('cash-to').innerHTML = opts.map(o => '<button class="pill'+(o.id === cashTo ? ' on' : '')+'" data-cashto="'+o.id+'">'+esc(o.name)+'</button>').join('');
+  $('sal-cash-l').textContent = 'Rent cash from ' + (S.partner || 'your partner') + ' (\u20ac)';
+}
+// Cash in hand: allowance gets it as money added this week (like a payback); a pocket gets a top-up; "bank" just records it.
+function addCash(){
+  const a = num($('cash-amt').value), note = $('cash-note').value.trim();
+  if (!isFinite(a) || a <= 0) { toast('Type an amount'); return; }
+  const amt = Math.round(a*100)/100, label = 'Cash' + (note ? ': ' + note : '');
+  const e = cashTo === 'allowance' ? {id:uid(), date:ymd(today()), type:'moved', amount:-amt, pocket:'allowance', category:'', note:label + ', added to this week\u2019s allowance'}
+          : {id:uid(), date:ymd(today()), type:'deposit', amount:amt, pocket:cashTo, category:'', note:label};
+  S.entries.push(e); S.entries.sort((x,y) => x.date.localeCompare(y.date)); save(); wag();
+  $('cash-amt').value = ''; $('cash-note').value = '';
+  toast(eur(amt) + ' added' + (cashTo === 'allowance' ? ' to this week' : cashTo ? ' to ' + pocketName(cashTo) : ''), 'Undo', () => { S.entries = S.entries.filter(x => x.id !== e.id); save(); });
+}
 function renderSalaryOut(){
   const sal = num($('sal-amt').value), cash = num($('sal-cash').value);
   if (!isFinite(sal) || sal <= 0) { $('sal-out').innerHTML = ''; return; }
@@ -927,7 +951,7 @@ let billEditMode = false;
 let BT = 'overview';
 let BD = 0, BDM = 'day'; // tapped calendar day, and whether the panel shows that day or the month up to it
 let BM = 0; // Budget overview month: 0 = this month, -1 = last month, -2 = the month before
-function showBudgetTab(){ $('b-months').classList.toggle('hidden', BT !== 'overview' && BT !== 'bills'); document.querySelectorAll('[data-bsec]').forEach(el => el.classList.toggle('hidden', el.dataset.bsec !== BT)); document.querySelectorAll('[data-btab]').forEach(b => { b.classList.toggle('on', b.dataset.btab === BT); b.setAttribute('aria-selected', b.dataset.btab === BT); }); }
+function showBudgetTab(){ $('b-months').classList.toggle('hidden', BT !== 'overview' && BT !== 'bills'); if (BT === 'salary') renderCash(); document.querySelectorAll('[data-bsec]').forEach(el => el.classList.toggle('hidden', el.dataset.bsec !== BT)); document.querySelectorAll('[data-btab]').forEach(b => { b.classList.toggle('on', b.dataset.btab === BT); b.setAttribute('aria-selected', b.dataset.btab === BT); }); }
 // ---------- render: budget ----------
 function renderBudget(){
   const td = today(), past = BM < 0;
@@ -1373,6 +1397,7 @@ document.addEventListener('click', (ev) => {
   if (d.bmonth != null) { BM = Number(d.bmonth); BD = 0; renderBudget(); return; }
   if (d.bday) { const n = Number(d.bday); BD = BD === n ? 0 : n; renderBudget(); return; }
   if (d.bdm) { BDM = d.bdm; renderBudget(); return; }
+  if (d.cashto != null) { cashTo = d.cashto; renderCash(); return; }
   if (d.billmode) { billEditMode = !billEditMode; return renderBudget(); }
   if (d.billedit) return openEditBill(d.billedit);
   if (d.bbscope) { billScope = d.bbscope; $('bb-once').classList.toggle('on', billScope === 'once'); $('bb-always').classList.toggle('on', billScope === 'always'); return; }
@@ -1455,6 +1480,7 @@ $('sh-name').addEventListener('change', () => { const r = sheetRefund && S.refun
 $('sh-drop').addEventListener('click', () => { const r = S.refunds.find(x => x.id === sheetRefund); if (!r) return; const snap = snapMoney(); S.refunds = S.refunds.filter(x => x.id !== r.id); save(); closeSheet(); renderBudget(); toast(r.name + ' removed', 'Undo', () => { restoreMoney(snap); renderBudget(); }); });
 $('sal-amt').addEventListener('input', renderSalaryOut);
 $('sal-cash').addEventListener('input', renderSalaryOut);
+$('cash-add').addEventListener('click', addCash);
 $('r-add').addEventListener('click', () => {
   const n = $('r-name').value.trim(), a = num($('r-amt').value), f = $('r-from').value.trim();
   if (!n || !isFinite(a) || a <= 0) { toast('Add a name and an amount'); return; }
