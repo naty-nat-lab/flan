@@ -479,7 +479,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 56;
+const APP_VERSION = 57;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -977,7 +977,8 @@ let billEditMode = false;
 let BT = 'overview';
 let BD = 0, BDM = 'day'; // tapped calendar day, and whether the panel shows that day or the month up to it
 // Budget filters: which spends the month view counts. Saved on this phone.
-function bFilter(){ S.bf = S.bf || {cat:'all', card:''}; return S.bf; }
+// Default view leaves bills out (they're fixed; everyday spending is what you steer). One-time switch for phones that still have the old default.
+function bFilter(){ if (!S.bf || (!S.bfV && S.bf.cat === 'all' && !S.bf.card)) { S.bf = {cat:'everyday', card:''}; S.bfV = 1; } return S.bf; }
 function passF(e){ const f = bFilter(); if (f.card && (e.paidWith || '') !== f.card) return false;
   const bill = isBillSpend(e) || e.category === 'bills';
   if (f.cat === 'all') return true; if (f.cat === 'everyday') return !bill; if (f.cat === 'bills') return bill; return e.category === f.cat && !bill; }
@@ -1040,7 +1041,7 @@ function renderBudget(){
   $('b-bar').style.width = (total ? Math.max(0, Math.min(100, shownLeft / total * 100)) : 0) + '%';
   }
   { const w = S.wedding, wp = w.goal ? Math.min(100, w.saved / w.goal * 100) : 0; $('b-wedding').classList.toggle('hidden', !w.goal); $('b-wedding').innerHTML = '<div class="row"><b style="font-weight:700">Wedding savings</b><span><b>'+eur(w.saved)+'</b> <span class="muted">of '+eur(w.goal)+'</span></span></div><div class="bar" style="height:8px;margin-top:8px"><i style="width:'+wp+'%"></i></div>'; }
-  { const f = bFilter(), any = f.cat !== 'all' || f.card;
+  { const f = bFilter(), any = f.cat !== 'everyday' || f.card;
     const chip = (attr, val, on, label) => '<button class="pill'+(on ? ' on' : '')+'" '+attr+'="'+val+'">'+esc(label)+'</button>';
     $('b-filter').innerHTML = '<div class="fbar"><button class="small'+(any ? '' : ' ghost')+'" data-bfopen="1" aria-expanded="'+BFopen+'">\u2630 Filters'+(BFopen ? ' \u25b4' : ' \u25be')+'</button><span class="muted">Showing '+esc(filterLabel())+'</span>'+(any ? '<button class="linkbtn" data-bfclear="1">Clear</button>' : '')+'</div>'+
       (BFopen ? '<div class="card fpanel"><p class="s-sub" style="margin-top:0">What</p><div class="l-opts">'+chip('data-bfcat','all',f.cat==='all','All')+chip('data-bfcat','everyday',f.cat==='everyday','All but bills')+chip('data-bfcat','bills',f.cat==='bills','Bills')+
@@ -1063,7 +1064,7 @@ function renderBudget(){
     '<div class="g-stats g4">'+
     '<div><b style="color:#3d7a3a">'+g.noSpend+'</b><span>no-spend days</span></div>'+
     '<div><b style="color:'+(g.impulse ? '#a3401f' : '#3d7a3a')+'">'+g.impulse+'%</b><span>impulse (slips)</span></div>'+
-    '<div><b>'+eur(fTotal)+'</b><span>'+esc(bFilter().cat === 'all' && !bFilter().card ? 'logged' : 'shown')+'</span></div>'+
+    '<div><b>'+eur(fTotal)+'</b><span>'+esc(bFilter().cat === 'everyday' && !bFilter().card ? 'everyday' : bFilter().cat === 'all' && !bFilter().card ? 'logged' : 'shown')+'</span></div>'+
     '<div><b>'+eur(spendDaysN ? fTotal / spendDaysN : 0)+'</b><span>per spend day</span></div></div>'+
     triggerLine(first, nextFirst)+
     '<div class="cal cal8"><i class="hd">M</i><i class="hd">T</i><i class="hd">W</i><i class="hd">T</i><i class="hd">F</i><i class="hd">S</i><i class="hd">S</i><i class="hd">Week</i>'+rowsH.join('')+'</div>'+dayPanel(first, past)+
@@ -1469,7 +1470,7 @@ document.addEventListener('click', (ev) => {
   if (d.bdm) { BDM = d.bdm; renderBudget(); return; }
   if (d.cashto != null) { cashTo = d.cashto; renderCash(); return; }
   if (d.bfopen) { BFopen = !BFopen; renderBudget(); return; }
-  if (d.bfclear) { S.bf = {cat:'all', card:''}; save(); renderBudget(); return; }
+  if (d.bfclear) { S.bf = {cat:'everyday', card:''}; S.bfV = 1; save(); renderBudget(); return; }
   if (d.bfcat != null) { bFilter().cat = d.bfcat; save(); renderBudget(); return; }
   if (d.bfcard != null) { bFilter().card = d.bfcard; save(); renderBudget(); return; }
   if (d.bcard) { bFilter().card = bFilter().card === d.bcard ? '' : d.bcard; save(); renderBudget(); toast(bFilter().card ? 'Showing ' + filterLabel() : 'Showing all cards'); return; }
