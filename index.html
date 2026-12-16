@@ -141,7 +141,11 @@ h2{scroll-margin-top:70px}
 .months button.on{border-color:var(--lav2);color:var(--ink)}
 .months .mb{width:22px;height:44px;border-radius:8px;background:var(--lav);display:flex;align-items:flex-end;overflow:hidden}.months .mb i{display:block;width:100%;background:var(--accent);border-radius:8px}
 .months button.on .mb i{background:var(--lav2)}
-.months b{font-size:14px;color:var(--ink)}.months small{font-size:11px;font-weight:600;color:#a0577a;margin-top:-2px}
+.months b{font-size:16px;color:var(--ink)}
+.months .mbar{width:24px;height:44px;border-radius:9px;display:block}.months .mname{font-size:13px}
+.msplit{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--caramel2)}.msplit .dot.bl{margin-left:4px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:999px;font-style:normal}.dot.ev{background:var(--lav2)}.dot.bl{background:#f4a9c6}
+.mkey{grid-column:1 / -1;display:flex;justify-content:center;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--caramel2);margin:2px 0 0}.mkey .dot.bl{margin-left:8px}.months small{font-size:11px;font-weight:600;color:#a0577a;margin-top:-2px}
 .months .mb{flex-direction:column;justify-content:flex-end}.months .mb i{border-radius:0 !important}.months .mb i.mbb{background:var(--pink2) !important;opacity:.55}.months button:disabled{opacity:.5}
 /* Type scale: 500 body and labels, 600 headings and names, 700 amounts. Nothing under 12px. */
 body{font-weight:500}
@@ -480,7 +484,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 60;
+const APP_VERSION = 61;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -1009,11 +1013,14 @@ function renderBudget(){
       return {o, f, ev: sum(inM.filter(e => !isBill(e))), bl: sum(inM.filter(isBill)), v: sum(inM.filter(passF))}; });
     const mx = Math.max(1, ...ms.map(m => m.ev + m.bl));
     const st = S.schedule && S.schedule.length ? [...S.schedule].sort((a,b) => a.from.localeCompare(b.from))[0].from.slice(0,7) : '';
-    $('b-months').innerHTML = ms.map(m => { const off = st && monthKey(m.f) < st;
-      const sub = off ? '' : fc === 'everyday' ? (m.bl ? '+'+eur(m.bl)+' bills' : (m.o === 0 ? 'no bills yet' : 'no bills logged')) : fc === 'all' ? eur(m.ev)+' everyday' : fc === 'bills' ? eur(m.ev)+' everyday' : '';
-      return '<button role="tab" aria-selected="'+(m.o === BM)+'" class="'+(m.o === BM ? 'on' : '')+'" data-bmonth="'+m.o+'"'+(off ? ' disabled aria-label="Not tracked yet"' : '')+'>'+
-        '<span class="mb"><i class="mbb" style="height:'+(m.bl / mx * 100)+'%"></i><i style="height:'+(m.ev ? Math.max(6, m.ev / mx * 100) : 0)+'%"></i></span>'+
-        esc(m.f.toLocaleDateString('en-GB', {month:'short'}))+'<b>'+(off ? '–' : eur(m.v))+'</b>'+(sub ? '<small>'+esc(sub)+'</small>' : '')+'</button>'; }).join(''); }
+    // One bar drawn as a single gradient (no inner pieces, so the rounded corners stay clean):
+    // everyday at the bottom (deep lavender), bills on top (pink), the rest empty (light lavender).
+    $('b-months').innerHTML = ms.map(m => { const off = st && monthKey(m.f) < st, e = m.ev / mx * 100, b = (m.ev + m.bl) / mx * 100;
+      return '<button role="tab" aria-selected="'+(m.o === BM)+'" class="'+(m.o === BM ? 'on' : '')+'" data-bmonth="'+m.o+'"'+(off ? ' disabled aria-label="Not tracked yet"' : ' aria-label="'+esc(m.f.toLocaleDateString('en-GB', {month:'long'}))+': '+eur(m.ev + m.bl)+' in total, '+eur(m.ev)+' everyday, '+eur(m.bl)+' bills"')+'>'+
+        '<span class="mbar" style="background:linear-gradient(to top, var(--lav2) 0 '+e+'%, #f4a9c6 '+e+'% '+b+'%, var(--lav) '+b+'% 100%)"></span>'+
+        '<span class="mname">'+esc(m.f.toLocaleDateString('en-GB', {month:'short'}))+'</span>'+
+        (off ? '<b>–</b>' : '<b>'+eur(m.ev + m.bl)+'</b><span class="msplit"><i class="dot ev"></i>'+shortEur(m.ev)+'<i class="dot bl"></i>'+shortEur(m.bl)+'</span>')+'</button>'; }).join('') +
+      '<p class="mkey"><i class="dot ev"></i>everyday <i class="dot bl"></i>bills</p>'; }
   const monthSpends = spendsIn(e => { const d = parseYmd(e.date); return d >= first && d < nextFirst; });
   let total = 0, spentAll = 0;
   const lean = S.budgetsFrom && mk < S.budgetsFrom;
