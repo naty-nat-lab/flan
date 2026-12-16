@@ -177,6 +177,7 @@ button,.btn{font-weight:600}
 .cal .cd.b{background:var(--pink);color:#8a2b52}.cal .cd.s0{background:var(--blue)}
 .cal8 .wk{font-style:normal;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:flex-end;color:var(--caramel2);background:none}
 .key.b{background:var(--pink)}
+.cal-key{display:flex;justify-content:center;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--caramel2);margin:8px 0 0}.cal-key .key{margin-left:8px}
 .acct-row{cursor:pointer;border-radius:12px}.acct-row.on{outline:2px solid var(--lav2);outline-offset:4px}
 @keyframes flick{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
 @media (prefers-reduced-motion:reduce){.h-tail.wag{animation:none}}
@@ -312,7 +313,7 @@ button,.btn{font-weight:600}
     <div id="sal-out"></div>
     <h2>Got other cash?</h2>
     <div class="card" id="cash-card">
-      <p class="muted" style="margin-top:0">A gift, a payback, something you sold. Pick where it goes and Flan adds it there.</p>
+      <p class="muted" style="margin-top:0">Pick where the cash goes.</p>
       <div class="grid2"><div><label for="cash-amt">Amount (€)</label><input id="cash-amt" inputmode="decimal" placeholder="0.00"></div><div><label for="cash-note">From</label><input id="cash-note" placeholder="e.g. birthday"></div></div>
       <label>Put it in</label><div id="cash-to" class="l-opts"></div>
       <button class="wide" id="cash-add" style="margin-top:12px">Add the cash</button>
@@ -484,7 +485,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 62;
+const APP_VERSION = 63;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule','income'];
 function mergeSetup(setup){
@@ -1066,11 +1067,11 @@ function renderBudget(){
   { const w = S.wedding, wp = w.goal ? Math.min(100, w.saved / w.goal * 100) : 0; $('b-wedding').classList.toggle('hidden', !w.goal); $('b-wedding').innerHTML = '<div class="row"><b style="font-weight:700">Wedding savings</b><span><b>'+eur(w.saved)+'</b> <span class="muted">of '+eur(w.goal)+'</span></span></div><div class="bar" style="height:8px;margin-top:8px"><i style="width:'+wp+'%"></i></div>'; }
   { const f = bFilter(), any = f.cat !== 'everyday' || f.card;
     const chip = (attr, val, on, label) => '<button class="pill'+(on ? ' on' : '')+'" '+attr+'="'+val+'">'+esc(label)+'</button>';
-    $('b-filter').innerHTML = '<div class="fbar"><button class="small'+(any ? '' : ' ghost')+'" data-bfopen="1" aria-expanded="'+BFopen+'">\u2630 Filters'+(BFopen ? ' \u25b4' : ' \u25be')+'</button><span class="muted">Showing '+esc(filterLabel())+'</span>'+(any ? '<button class="linkbtn" data-bfclear="1">Clear</button>' : '')+'</div>'+
+    $('b-filter').innerHTML = '<div class="fbar"><button class="small'+(any ? '' : ' ghost')+'" data-bfopen="1" aria-expanded="'+BFopen+'">Filters'+(BFopen ? ' \u25b4' : ' \u25be')+'</button><span class="muted">Showing '+esc(filterLabel())+'</span>'+(any ? '<button class="linkbtn" data-bfclear="1">Clear</button>' : '')+'</div>'+
       (BFopen ? '<div class="card fpanel"><p class="s-sub" style="margin-top:0">What</p><div class="l-opts">'+chip('data-bfcat','all',f.cat==='all','All')+chip('data-bfcat','everyday',f.cat==='everyday','All but bills')+chip('data-bfcat','bills',f.cat==='bills','Bills')+
         CATS.filter(c => c.id !== 'fun').map(c => chip('data-bfcat', c.id, f.cat === c.id, c.name)).join('')+'</div>'+
         '<p class="s-sub">Paid with</p><div class="l-opts">'+chip('data-bfcard','',!f.card,'All cards')+accounts().filter(a => !a.savings).map(a => chip('data-bfcard', a.id, f.card === a.id, a.name)).join('')+'</div>'+
-        '<p class="s-sub">Big day means more than</p><div class="row" style="gap:8px"><input id="bf-big" inputmode="decimal" value="'+bigLimit()+'" style="max-width:120px"><span class="muted">\u20ac in one day (pink on the calendar)</span></div></div>' : ''); }
+        '<p class="s-sub">Pink days</p><div class="row" style="gap:8px;justify-content:flex-start"><span class="muted">Days over \u20ac</span><input id="bf-big" inputmode="decimal" value="'+bigLimit()+'" style="max-width:90px"><span class="muted">turn pink</span></div></div>' : ''); }
   const g = monthGlance(first);
   // Calendar follows the filter: amount per day, a total per week, big days in pink, checked days get a tick.
   const fs = spendsIn(e => { const d = parseYmd(e.date); return d >= first && d < nextFirst && passF(e); });
@@ -1083,14 +1084,14 @@ function renderBudget(){
   const rowsH = []; for (let i = 0; i < cells.length; i += 7) { const row = cells.slice(i, i + 7); while (row.length < 7) row.push('<i class="blank"></i>');
     const wkStart = addDays(first, i - lead), wkSum = sum(fs.filter(e => { const d = parseYmd(e.date); return d >= wkStart && d < addDays(wkStart, 7); }));
     rowsH.push(row.join('') + '<i class="wk">'+(wkSum ? shortEur(wkSum) : '')+'</i>'); }
-  $('b-glance').innerHTML = '<div class="row" style="margin-bottom:10px"><b>'+(past ? esc(mName) : 'This month')+'</b><span class="g-key"><i class="key n"></i>no spend <i class="key s"></i>spent <i class="key b"></i>over '+shortEur(lim)+'</span></div>'+
+  $('b-glance').innerHTML = '<div class="row" style="margin-bottom:10px"><b>'+(past ? esc(mName) : 'This month')+'</b></div>'+
     '<div class="g-stats g4">'+
     '<div><b style="color:#3d7a3a">'+g.noSpend+'</b><span>no-spend days</span></div>'+
     '<div><b style="color:'+(g.impulse ? '#a3401f' : '#3d7a3a')+'">'+g.impulse+'%</b><span>impulse (slips)</span></div>'+
     '<div><b>'+eur(fTotal)+'</b><span>'+esc(bFilter().cat === 'everyday' && !bFilter().card ? 'everyday' : bFilter().cat === 'all' && !bFilter().card ? 'logged' : 'shown')+'</span></div>'+
     '<div><b>'+eur(spendDaysN ? fTotal / spendDaysN : 0)+'</b><span>per spend day</span></div></div>'+
     triggerLine(first, nextFirst)+
-    '<div class="cal cal8"><i class="hd">M</i><i class="hd">T</i><i class="hd">W</i><i class="hd">T</i><i class="hd">F</i><i class="hd">S</i><i class="hd">S</i><i class="hd">Week</i>'+rowsH.join('')+'</div>'+dayPanel(first, past)+
+    '<div class="cal cal8"><i class="hd">M</i><i class="hd">T</i><i class="hd">W</i><i class="hd">T</i><i class="hd">F</i><i class="hd">S</i><i class="hd">S</i><i class="hd">Week</i>'+rowsH.join('')+'</div><p class="cal-key"><i class="key n"></i>no spend <i class="key s"></i>spent <i class="key b"></i>over '+shortEur(lim)+'</p>'+dayPanel(first, past)+
     '';
   const bmk = monthKey(first);
   const lateB = billRows(bmk).find(b => b.state === 'late');
@@ -1220,7 +1221,7 @@ function dayPanel(first, past){
       rows.map(([c,v]) => '<div class="drow"><div class="row"><span>'+esc(c)+'</span><b>'+eur(v)+'</b></div><div class="bar" style="height:6px;margin-top:4px"><i style="width:'+(v/tot*100)+'%"></i></div></div>').join('')+
       (BDM === 'day' ? '<div style="margin-top:8px">'+list.map(e => '<div class="row drow-s"><span>'+esc(e.note || catName(e.category) || 'Spend')+'</span><span>'+eur(e.amount)+'</span></div>').join('')+'</div>' : '')
     : '<p class="muted" style="margin:12px 0 4px;text-align:center">'+(BDM === 'day' ? 'No spend that day. \ud83c\udf31' : 'Nothing logged yet.')+'</p>')+
-    '<button class="'+(chk ? 'small ghost' : 'small')+' wide" data-daycheck="'+k+'" style="margin-top:12px">'+(chk ? '\u2713 Everything logged for this day \u00b7 undo' : 'I logged everything for this day')+'</button>'+
+    '<button class="'+(chk ? 'small ghost' : 'small')+' wide" data-daycheck="'+k+'" style="margin-top:12px">'+(chk ? '\u2713 Day checked' : 'I logged everything for this day')+'</button>'+
     '</div>';
 }
 function renderTimeline(){
