@@ -504,11 +504,11 @@ function mergeSetup(setup){
     }
   }));
   // Entries Claude un-flags as slips: matched by date, amount and pocket.
-  // One-time clear-out of pending refunds: keep only those matching keep.name and logged on keep.entryDate.
+  // One-time clear-out of pending refunds: keep only those whose spend was logged on keep.entryDate (and match keep.name, if given).
   (Array.isArray(setup.refundsDrop) ? setup.refundsDrop : []).filter(x => x && x.id && once('rdrop:', {id:x.id})).forEach(x => {
     const kn = String((x.keep || {}).name || '').toLowerCase(), kd = (x.keep || {}).entryDate || '';
     S.refunds = (S.refunds || []).filter(r => { if (r.received) return true; const e = S.entries.find(en => en.id === r.entryId);
-      return !!kn && String(r.name || '').toLowerCase().includes(kn) && !!e && (!kd || e.date === kd); });
+      return (!kn || String(r.name || '').toLowerCase().includes(kn)) && !!e && (!kd || e.date === kd); });
   });
   const unslip = (Array.isArray(setup.unslip) ? setup.unslip : []).filter(u => u && once('unslip:', u));
   unslip.forEach(u => S.entries.forEach(e => {
