@@ -141,7 +141,8 @@ h2{scroll-margin-top:70px}
 .months button.on{border-color:var(--lav2);color:var(--ink)}
 .months .mb{width:22px;height:44px;border-radius:8px;background:var(--lav);display:flex;align-items:flex-end;overflow:hidden}.months .mb i{display:block;width:100%;background:var(--accent);border-radius:8px}
 .months button.on .mb i{background:var(--lav2)}
-.months b{font-size:14px;color:var(--ink)}.months button:disabled{opacity:.5}
+.months b{font-size:14px;color:var(--ink)}.months small{font-size:11px;font-weight:600;color:#a0577a;margin-top:-2px}
+.months .mb{flex-direction:column;justify-content:flex-end}.months .mb i.mbb{background:var(--pink2) !important;opacity:.55;border-radius:8px 8px 0 0}.months button:disabled{opacity:.5}
 /* Type scale: 500 body and labels, 600 headings and names, 700 amounts. Nothing under 12px. */
 body{font-weight:500}
 h1{font-weight:700}h2,.h-sec{font-weight:600}
@@ -479,7 +480,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 58;
+const APP_VERSION = 59;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -1001,10 +1002,18 @@ function renderBudget(){
   const mName = first.toLocaleDateString('en-GB', {month:'long'});
   $('b-month').textContent = first.toLocaleDateString('en-GB', {month:'long', year:'numeric'}) + ' · ' + (past ? 'looking back' : daysBetween(td, nextFirst) + ' days left');
   // Month picker: the last 3 months, bar height = everything logged that month (bills included)
-  { const ms = [-2,-1,0].map(o => { const f = new Date(td.getFullYear(), td.getMonth() + o, 1), n = new Date(f.getFullYear(), f.getMonth()+1, 1); return {o, f, v: sum(spendsIn(e => { const d = parseYmd(e.date); return d >= f && d < n && passF(e); }))}; });
-    const mx = Math.max(1, ...ms.map(m => m.v));
+  // Month tiles show both views: everyday spending and bills, stacked in one bar (card filter applies to both).
+  { const fc = bFilter().cat, card = bFilter().card, okCard = (e) => !card || (e.paidWith || '') === card, isBill = (e) => isBillSpend(e) || e.category === 'bills';
+    const ms = [-2,-1,0].map(o => { const f = new Date(td.getFullYear(), td.getMonth() + o, 1), n = new Date(f.getFullYear(), f.getMonth()+1, 1);
+      const inM = spendsIn(e => { const d = parseYmd(e.date); return d >= f && d < n && okCard(e); });
+      return {o, f, ev: sum(inM.filter(e => !isBill(e))), bl: sum(inM.filter(isBill)), v: sum(inM.filter(passF))}; });
+    const mx = Math.max(1, ...ms.map(m => m.ev + m.bl));
     const st = S.schedule && S.schedule.length ? [...S.schedule].sort((a,b) => a.from.localeCompare(b.from))[0].from.slice(0,7) : '';
-    $('b-months').innerHTML = ms.map(m => '<button role="tab" aria-selected="'+(m.o === BM)+'" class="'+(m.o === BM ? 'on' : '')+'" data-bmonth="'+m.o+'"'+(st && monthKey(m.f) < st ? ' disabled aria-label="Not tracked yet"' : '')+'><span class="mb"><i style="height:'+(m.v ? Math.max(8, m.v / mx * 100) : 0)+'%"></i></span>'+esc(m.f.toLocaleDateString('en-GB', {month:'short'}))+'<b>'+(st && monthKey(m.f) < st ? '\u2013' : eur(m.v))+'</b></button>').join(''); }
+    $('b-months').innerHTML = ms.map(m => { const off = st && monthKey(m.f) < st;
+      const sub = off ? '' : fc === 'everyday' ? (m.bl ? '+'+eur(m.bl)+' bills' : (m.o === 0 ? 'no bills yet' : 'no bills logged')) : fc === 'all' ? eur(m.ev)+' everyday' : fc === 'bills' ? eur(m.ev)+' everyday' : '';
+      return '<button role="tab" aria-selected="'+(m.o === BM)+'" class="'+(m.o === BM ? 'on' : '')+'" data-bmonth="'+m.o+'"'+(off ? ' disabled aria-label="Not tracked yet"' : '')+'>'+
+        '<span class="mb"><i class="mbb" style="height:'+(m.bl / mx * 100)+'%"></i><i style="height:'+(m.ev ? Math.max(6, m.ev / mx * 100) : 0)+'%"></i></span>'+
+        esc(m.f.toLocaleDateString('en-GB', {month:'short'}))+'<b>'+(off ? '–' : eur(m.v))+'</b>'+(sub ? '<small>'+esc(sub)+'</small>' : '')+'</button>'; }).join(''); }
   const monthSpends = spendsIn(e => { const d = parseYmd(e.date); return d >= first && d < nextFirst; });
   let total = 0, spentAll = 0;
   const lean = S.budgetsFrom && mk < S.budgetsFrom;
