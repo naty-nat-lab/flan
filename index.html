@@ -128,7 +128,8 @@ h2{scroll-margin-top:70px}
 #v-home .h-top{margin-bottom:4px}
 .h-flan{margin:8px 0 0}.h-flan .flan-face{width:60px;height:60px;border-radius:18px}.h-flan .flan-face svg{width:48px;height:48px}.h-flan .bubble{font-size:15px;padding:10px 13px}
 .h-hero{position:relative;margin-top:46px;padding:22px 20px 20px}
-.h-tail{position:absolute;left:34px;bottom:-34px;z-index:0;transform:rotate(-8deg);transform-origin:8px 2px;animation:flick 4s ease-in-out infinite}
+.h-tail{position:absolute;left:34px;bottom:-34px;z-index:0;transform:rotate(-8deg);transform-origin:8px 2px}
+.h-tail.wag{animation:flick .7s ease-in-out 2}
 .s-sub{font-weight:600;color:var(--caramel2);font-size:13px;margin:14px 0 2px}
 .s-row{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
 .fold summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:28px}.fold summary b{flex:1;font-weight:600}.fold summary .chev{color:var(--accent);transition:transform .2s}.fold[open] summary .chev{transform:rotate(180deg)}
@@ -155,8 +156,8 @@ button,.btn{font-weight:600}
 .dpanel{margin-top:12px;padding-top:12px;border-top:1px solid #f6e3c8}
 .seg2{display:grid;grid-template-columns:1fr 1fr;background:var(--cream);border-radius:999px;padding:3px}.seg2 button{min-height:34px;font-size:13px;border-radius:999px;background:none;color:var(--caramel2)}.seg2 button.on{background:var(--caramel);color:var(--cream)}
 .drow{padding:6px 0}.drow span{font-size:14px}.drow-s{font-size:13px;color:var(--caramel2);padding:3px 0}
-@keyframes flick{0%,80%,100%{transform:rotate(-8deg)}88%{transform:rotate(6deg)}}
-@media (prefers-reduced-motion:reduce){.h-tail{animation:none}}
+@keyframes flick{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.h-tail.wag{animation:none}}
 .h-pockets{display:flex;gap:8px;margin:28px 0 18px;position:relative;z-index:1}
 .h-pockets .pk{flex:1;background:var(--white);border-radius:16px;padding:10px 12px;min-height:0;text-align:left;font-weight:600;color:var(--ink)}
 .h-pockets .pk b{font-size:17px;margin:1px 0 0}.h-pockets .pk i{display:none}
@@ -165,7 +166,11 @@ button,.btn{font-weight:600}
 .h-foot .mini{display:inline-flex;margin-right:6px;vertical-align:middle}
 .h-sec{font-size:17px;font-weight:600;color:var(--ink);margin:0 4px 8px}
 .h-next{background:var(--white);border-radius:20px;padding:0 16px}
-.h-next .nx{min-height:56px;grid-template-columns:34px 1fr auto 14px;gap:12px}.h-next .nx .ic{width:34px;height:34px;border-radius:12px}
+/* Read-only lists: no card, just dividers on the cream */
+.plain{padding:0 4px;margin-bottom:12px}.plain .h-rec,.plain > div{border-bottom:1px solid #ecd9bb !important}.plain > :last-child{border-bottom:0 !important}
+/* Amounts always line up on the right (Fredoka has no fixed-width digits) */
+.h-rec b,.bill > b,.bg-main > b,.nx b,.s-row b,.drow b,.plain .row > b:last-child{justify-self:end;text-align:right;white-space:nowrap}
+.h-next .nx{min-height:56px;grid-template-columns:1fr auto 14px;gap:12px}.h-next .nx .ic{display:none}
 .h-foot{display:flex;justify-content:center;align-items:center;width:100%;background:none;color:var(--caramel2);font-size:13px;font-weight:700;min-height:44px;padding:0 4px;margin-top:8px}
 .h-foot b{color:var(--ink)}
 .h-sec-row{margin:18px 4px 6px;align-items:center}.h-sec-row .linkbtn{margin:0;padding:0;min-height:32px}
@@ -197,7 +202,7 @@ button,.btn{font-weight:600}
   <div class="h-pockets" id="h-pockets"></div>
   <div id="h-next"></div>
   <div class="row h-sec-row"><p class="h-sec" style="margin:0">This week</p><button class="linkbtn" data-go="history">All entries ›</button></div>
-  <div class="h-next" id="h-recent"></div>
+  <div class="plain" id="h-recent"></div>
   <p class="h-foot" id="h-foot"></p>
 </section>
 
@@ -253,7 +258,7 @@ button,.btn{font-weight:600}
     <div class="card" id="b-glance"></div>
     <h2>Where it went</h2>
     <p class="muted hidden sub" id="b-lean"></p>
-    <div class="card" id="b-cats"></div>
+    <div class="plain" id="b-cats"></div>
     <details class="card fold" id="b-acct-fold"><summary><b>Spent per card</b><span class="muted" id="b-acct-sum"></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div id="b-acct" style="margin-top:12px"></div></details>
     <div class="card" id="b-wedding"></div>
   </div>
@@ -335,7 +340,7 @@ button,.btn{font-weight:600}
   </div>
   <details class="card fold">
     <summary><b>Your plan</b><span class="muted">from your sheet</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-    <p class="muted" style="margin:10px 0 4px">Your plan comes from your Google Sheet, so it stays the same everywhere. Ask Claude to change it. To change a bill amount, tap Edit on Budget › Bills.</p>
+    <p class="muted" style="margin:10px 0 4px">Your plan comes from your Google Sheet. Ask Claude to change it. You can change bill amounts yourself on Budget › Bills.</p>
     <p class="s-sub">Weekly allowance</p><div id="s-sched"></div>
     <p class="s-sub">Credit card bills</p><div id="s-cards"></div>
     <p class="s-sub">Monthly budgets</p><div id="s-budgets"></div>
@@ -381,7 +386,7 @@ button,.btn{font-weight:600}
   <input id="sh-amt" inputmode="decimal" placeholder="0.00">
   <div id="sh-pocket-wrap" class="hidden"><label for="sh-pocket">Put it back in</label><select id="sh-pocket"></select><p class="muted" id="sh-hint" style="margin-top:6px"></p></div>
   <div class="grid2" style="margin-top:14px"><button class="ghost" id="sh-cancel">Cancel</button><button id="sh-ok">Add</button></div>
-  <button class="linkbtn hidden" id="sh-drop" style="display:block;margin:12px auto 0;color:#a3401f">Not getting this back · remove it</button>
+  <button class="linkbtn hidden" id="sh-drop" style="display:block;margin:12px auto 0;color:#a3401f">Not getting it back? Remove</button>
 </div></div>
 
 <script>
@@ -448,7 +453,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 51;
+const APP_VERSION = 52;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -697,28 +702,32 @@ function flanSays(){
   const left = allowanceLeft(), t = ymd(today());
   const last = S.entries[S.entries.length-1];
   const due = readyItems();
-  if (due.length) return {mood:'stare', text:'7 days are up for \u201c'+due[0].name+'\u201d. Still want it? Be honest. Tap Not buying to decide.'};
-  if (last && last.slip && daysBetween(parseYmd(last.date), today()) <= 2) return {mood:'side', text:'Oh, we\u2019re doing this today? Okay. Logged. Monday starts fresh, no cap.'};
-  if (last && last.type === 'saved' && last.date === t) return last.note.startsWith('Let go') ? {mood:'proud', text:'+'+eur(last.amount)+'. Told you you didn\u2019t need it. I\u2019m literally never wrong.'} : {mood:'proud', text:'+'+eur(last.amount)+' kept in your pocket. Look at you.'};
-  if (last && last.type === 'spend' && last.category === 'shopping' && last.amount > 30 && last.date === t) return {mood:'side', text:eur(last.amount)+' on \u201cShopping\u201d. Bold move. Was it on the list or did it just look at you?'};
-  if (left < 0) return {mood:'side', text:'Over by '+eur(-left)+' this week. The Oops pocket exists for a reason. Monday starts fresh.'};
-  if (left < 10) return {mood:'stare', text:eur(left)+' left. Not saying anything. Just sitting here. Watching.'};
-  if (S.waitlist.length >= 4) return {mood:'side', text:S.waitlist.length+' things on the wait list. Are we waiting or are we window shopping? Asking for a friend (me).'};
+  if (due.length) return {mood:'stare', text:'7 days are up for \u201c'+due[0].name+'\u201d. Still want it? Tap Not buying to decide.'};
+  if (last && last.slip && daysBetween(parseYmd(last.date), today()) <= 2) return {mood:'side', text:'A slip, logged. Writing it down was the honest part, and it\u2019s done.'};
+  if (last && last.type === 'saved' && last.date === t) return last.note.startsWith('Let go') ? {mood:'proud', text:'+'+eur(last.amount)+'. Told you you didn\u2019t need it. I\u2019m literally never wrong.'} : {mood:'proud', text:'+'+eur(last.amount)+' not spent. Look at you.'};
+  if (last && last.type === 'spend' && last.category === 'shopping' && last.amount > 30 && last.date === t) return {mood:'side', text:eur(last.amount)+' on shopping today. Was it on the list?'};
+  if (left < 0) return {mood:'side', text:'Over by '+eur(-left)+' this week. The Oops pocket covers it, and Monday starts fresh.'};
+  if (left < 10) return {mood:'stare', text:eur(left)+' left until Monday. Make it last.'};
+  if (S.waitlist.length >= 4) return {mood:'side', text:S.waitlist.length+' things on the wait list. Are we waiting, or window shopping?'};
   const milestone = Math.floor(S.wedding.saved / 1000) * 1000;
   if (milestone >= 1000 && S.lastMilestoneSeen !== milestone) { S.lastMilestoneSeen = milestone; save(); return {mood:'proud', text:eur(milestone)+' saved. '+(S.partner ? S.partner+' is so lucky and doesn\u2019t even know it.' : 'Future-wedding-you is so lucky and doesn\u2019t even know it.')}; }
-  if (billsAllTicked()) return {mood:'proud', text:'Every euro has a home. Adulting unlocked. Treat yourself to nothing.'};
-  { const late = billRows().find(b => b.state === 'late'); if (late) return {mood:'stare', text:late.name+' was due on the '+ordinal(late.dueDay)+' and isn\u2019t ticked. Paid it? Tick it. Didn\u2019t? Bounced payments cost money, bestie.'}; }
-  { const soon = billRows().find(b => b.state === 'soon'); if (soon) { const d = soon.dueDay - today().getDate(); return {mood:'stare', text:soon.name+' is due '+(d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in '+d+' days')+'. Is the money where it needs to be? I\u2019m just asking.'}; } }
-  { const nb = nextBill(); if (nb) { const d = daysBetween(today(), parseYmd(nb.due)); if (d >= 0 && d <= 14) return {mood:'stare', text:(d === 0 ? 'Card bill is today' : d+(d===1?' day':' days')+' until the '+eur(nb.amount)+' card bill')+'. I\u2019m counting. Are you counting? Be honest.'}; } }
+  if (billsAllTicked()) return {mood:'proud', text:'All '+billRows().length+' bills ticked. Every euro has a home.'};
+  { const late = billRows().find(b => b.state === 'late'); if (late) return {mood:'stare', text:late.name+' was due on the '+ordinal(late.dueDay)+' and isn\u2019t ticked. Paid? Tick it. If not, a bounced payment costs money.'}; }
+  { const soon = billRows().find(b => b.state === 'soon'); if (soon) { const d = soon.dueDay - today().getDate(); return {mood:'stare', text:soon.name+' is due '+(d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in '+d+' days')+'. Is the money'+(soon.account && acct(soon.account) ? ' on '+acct(soon.account).name : ' where it needs to be')+'?'}; } }
+  { const nb = nextBill(); if (nb) { const d = daysBetween(today(), parseYmd(nb.due)); if (d >= 0 && d <= 14) return {mood:'stare', text:(d === 0 ? 'Card bill is today' : d+(d===1?' day':' days')+' until the '+eur(nb.amount)+' card bill')+'. I\u2019m counting.'}; } }
   const waiting = S.waitlist.find(it => waitDay(it) >= 1 && waitDay(it) < 7);
-  if (waiting) return {mood:'stare', text:'Day '+waitDay(waiting)+'. The '+waiting.name.toLowerCase()+' isn\u2019t going anywhere. Neither am I, bestie.'};
+  if (waiting) return {mood:'stare', text:'Day '+waitDay(waiting)+' of 7 for the '+waiting.name.toLowerCase()+'. It isn\u2019t going anywhere, and neither am I, bestie.'};
   const streak = streakDays();
   if (streak === 0) return {mood:'happy', text:'Day one. Let\u2019s go.'};
-  return {mood:'happy', text:streak+(streak === 1 ? ' day' : ' days')+' without the card. Future-wedding-you says thank you.'};
+  return {mood:'happy', text:streak+(streak === 1 ? ' day' : ' days')+' without the card. The wedding fund says thank you.'};
 }
 function readyItems(){ return S.waitlist.filter(it => daysBetween(parseYmd(it.start), today()) >= 7); }
 
 // ---------- render: home ----------
+// Flan's tail flicks once on Home after you log, tick or let something go.
+let pendingWag = false;
+function wag(){ pendingWag = true; }
+function playWag(){ const t = document.querySelector('.h-tail'); if (!t || !pendingWag) return; pendingWag = false; t.classList.remove('wag'); void t.getBoundingClientRect(); t.classList.add('wag'); }
 function renderHome(){
   const mon = mondayOf(today());
   $('h-hi').textContent = S.name ? 'Hi ' + S.name : 'Hi there';
@@ -753,6 +762,7 @@ function renderHome(){
   const wk = S.entries.filter(e => (e.type === 'spend' || e.type === 'saved') && inWeek(e, mon)).slice().reverse();
   $('h-recent').innerHTML = wk.length ? wk.slice(0,3).map(e => '<button class="h-rec" data-edit="'+e.id+'" aria-label="Edit entry"><span>'+esc(e.note || catName(e.category) || 'Spend')+'</span><b class="'+(e.type === 'saved' ? 'plus' : '')+'">'+(e.type === 'saved' ? '+' : '\u2212')+eur(e.amount)+'</b><small>'+esc(e.type === 'saved' ? 'not bought' : (pocketName(e.pocket) || catName(e.category)))+(e.paidWith && acct(e.paidWith) ? ' \u00b7 '+acctChip(e.paidWith) : '')+'</small></button>').join('') + (wk.length > 3 ? '<button class="linkbtn" data-go="history" style="margin:6px auto 8px">+ '+(wk.length-3)+' more</button>' : '') : '<p class="h-empty">Nothing logged this week yet.</p>';
   $('h-foot').innerHTML = '<span class="mini">'+miniSvg(22)+'</span><span>Streak <b>'+streakDays()+' days</b> \u00b7 not spent <b>'+eur(sum(S.entries.filter(e => e.type === 'saved')))+'</b></span>';
+  setTimeout(playWag, 250);
 }
 const BILL_CAT = {id:'bills', name:'Bills'};
 const catName = (id) => (CATS.concat([BILL_CAT]).find(c => c.id === id) || {}).name || '';
@@ -802,13 +812,13 @@ function updateAfter(){
   const base = L.pocket === 'allowance' ? allowanceLeft() : pocketBalance(L.pocket);
   if ($('l-refund-calc')) { const pts = isFinite(a) && a > 0 && L.refund !== 'none' ? refundParts(L.refund, a) : []; $('l-refund-calc').textContent = pts.length ? 'Expect ' + eur(pts.reduce((t,p) => t + p.amount, 0)) + ' back' + (pts.length > 1 ? ' (' + pts.map(p => (p.from || 'refund') + ' ' + eur(p.amount)).join(' + ') + ')' : '') + '. I\u2019ll put it under Money coming back.' : ''; }
   const pa = acct(L.paid);
-  if (pa && pa.credit) { showFlan('l', {mood:'side', text:'On the credit card? Okay. It still counts here, and it shows up again on the next card bill. Remember me when it arrives.'}); $('l-after').textContent = (isFinite(a) && a > 0 ? eur(base - a) + ' left in ' + pocketName(L.pocket) : eur(base) + ' in ' + pocketName(L.pocket)) + ' \u00b7 also lands on the next card bill'; return; }
-  showFlan('l', (L.cat === 'shopping' && isFinite(a) && a > 30) ? {mood:'side', text:eur(a)+' on \u201cShopping\u201d. Bold move. Was it on the list or did it just look at you?'} : (L.pocket === 'oops' ? {mood:'side', text:'The Oops pocket. Okay. I\u2019m not judging. Much.'} : null));
+  if (pa && pa.credit) { showFlan('l', {mood:'side', text:'On the credit card? It counts here now and comes back on the next card bill. Remember me when it arrives.'}); $('l-after').textContent = (isFinite(a) && a > 0 ? eur(base - a) + ' left in ' + pocketName(L.pocket) : eur(base) + ' in ' + pocketName(L.pocket)) + ' \u00b7 also lands on the next card bill'; return; }
+  showFlan('l', (L.cat === 'shopping' && isFinite(a) && a > 30) ? {mood:'side', text:eur(a)+' on shopping. Was it on the list, or did it just look at you?'} : (L.pocket === 'oops' ? {mood:'side', text:'The Oops pocket. That\u2019s what it\u2019s for. Mostly.'} : null));
   $('l-after').textContent = isFinite(a) && a > 0 ? eur(base - a) + ' left in ' + pocketName(L.pocket) + ' after this' : eur(base) + ' in ' + pocketName(L.pocket);
 }
 function saveSpend(){
   const a = num($('l-amt').value);
-  if (!isFinite(a) || a <= 0) { toast('Type an amount first'); return; }
+  if (!isFinite(a) || a <= 0) { toast('Type an amount'); return; }
   const when = L.date || ymd(today());
   const ent = {id:uid(), date:when, type:'spend', amount:Math.round(a*100)/100, pocket:L.pocket, category:L.cat, note:$('l-note').value.trim(), slip:$('l-slip').checked, paidWith:L.paid || ''};
   S.entries.push(ent); S.entries.sort((x,y) => x.date.localeCompare(y.date));
@@ -818,7 +828,7 @@ function saveSpend(){
   save();
   $('l-amt').value=''; $('l-note').value=''; $('l-slip').checked=false; $('l-cands').innerHTML='';
   const dayTxt = when === ymd(today()) ? '' : ' for ' + parseYmd(when).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
-  L.date = ''; if (L.fromWait) { S.waitlist = S.waitlist.filter(x => x.id !== L.fromWait); L.fromWait = ''; save(); }
+  wag(); L.date = ''; if (L.fromWait) { S.waitlist = S.waitlist.filter(x => x.id !== L.fromWait); L.fromWait = ''; save(); }
   toast((wantsRefund ? 'Saved' + dayTxt + '. Refund added to Money coming back.' : 'Saved' + dayTxt)); go('home');
 }
 
@@ -980,7 +990,7 @@ function renderBudget(){
   const bmk = monthKey(first);
   const lateB = billRows(bmk).find(b => b.state === 'late');
   if (lateB && !billsAllTicked(bmk) && !past) showFlan('b', {mood:'stare', text:lateB.name+' was due on the '+ordinal(lateB.dueDay)+'. Paid? Tick it. Not paid? Now\u2019s the moment.'}); else
-  showFlan('b', billsAllTicked(bmk) ? {mood:'proud', text:'Every euro has a home. Adulting unlocked. Treat yourself to nothing.'}
+  showFlan('b', billsAllTicked(bmk) ? {mood:'proud', text:'All '+billRows(bmk).length+' bills ticked for '+esc(mName)+'. Adulting unlocked.'}
     : null);
   // Spent per card this month
   const byAcct = {};
@@ -1052,7 +1062,7 @@ function renderWait(){
   $('w-add').textContent = W.mode === 'wait' ? 'Start the 7-day wait' : 'Log it as saved';
   const t = today();
   const waitingOne = S.waitlist.find(it => waitDay(it) >= 1 && waitDay(it) < 7);
-  showFlan('w', S.waitlist.length >= 4 ? {mood:'side', text:S.waitlist.length+' things on the wait list. Are we waiting or are we window shopping? Asking for a friend (me).'} : (readyItems().length ? {mood:'stare', text:'Decision time. Still want it? Be honest.'} : (waitingOne ? {mood:'stare', text:'Day '+waitDay(waitingOne)+'. The '+waitingOne.name.toLowerCase()+' isn\u2019t going anywhere. Neither am I, bestie.'} : null)));
+  showFlan('w', S.waitlist.length >= 4 ? {mood:'side', text:S.waitlist.length+' things waiting. Each one gets its 7 days.'} : (readyItems().length ? {mood:'stare', text:'Decision time. Still want it? Be honest.'} : (waitingOne ? {mood:'stare', text:'Day '+waitDay(waitingOne)+' of 7. If you still want the '+waitingOne.name.toLowerCase()+' on day 7, we\u2019ll talk.'} : null)));
   $('w-list').innerHTML = S.waitlist.length ? S.waitlist.map(it => {
     const day = Math.min(7, daysBetween(parseYmd(it.start), t));
     const dots = Array.from({length:7}, (_, i) => '<i class="'+(i < day ? 'on' : '')+'"></i>').join('');
@@ -1067,9 +1077,10 @@ function renderWait(){
 }
 function addWait(){
   const name = $('w-name').value.trim(), price = num($('w-price').value);
-  if (!name || !isFinite(price) || price <= 0) { toast('Add what it is and the price'); return; }
+  if (!name || !isFinite(price) || price <= 0) { toast('Add a name and an amount'); return; }
   if (W.mode === 'wait') S.waitlist.push({id:uid(), name, price, start:ymd(today())});
   else S.entries.push({id:uid(), date:ymd(today()), type:'saved', amount:price, note:'Walked away: ' + name});
+  wag();
   save(); $('w-name').value=''; $('w-price').value='';
   toast(W.mode === 'wait' ? 'On the wait list. See you in 7 days.' : 'Kept in your pocket!');
   renderWait();
@@ -1224,7 +1235,7 @@ function openEditBill(id){
     '<label for="bb-name" style="margin-top:0">Name</label><input id="bb-name" value="'+esc(b.name)+'">'+
     '<div class="grid2"><div><label for="bb-amt">Amount (\u20ac)</label><input id="bb-amt" inputmode="decimal" value="'+b.amount+'"></div><div><label for="bb-day">Due day</label><input id="bb-day" inputmode="numeric" value="'+(b.dueDay||b.due||'')+'" placeholder="1\u201331"></div></div>'+
     '<label>Change it for</label><div class="grid2"><button class="pill on" id="bb-once" data-bbscope="once" style="margin:0">Just this month</button><button class="pill" id="bb-always" data-bbscope="always" style="margin:0">Every month</button></div>'+
-    '<p class="muted" style="margin-top:8px">Health costs change a lot? Use \u201cJust this month\u201d. Name and amount follow your choice. The due day applies every month. Your changes stay on this phone and plan updates won\u2019t undo them.</p>'+
+    '<p class="muted" style="margin-top:8px">\u201cJust this month\u201d changes the name and amount for this month only. The due day applies to every month. Your changes stay on this phone.</p>'+
     '<div class="grid2" style="margin-top:14px"><button class="ghost" data-editclose="1">Cancel</button><button data-billsave="1">Save</button></div>'+
     ((hasOne || hasEdit) ? '<button class="small ghost wide" data-billreset="1" style="margin-top:10px">Back to the planned amount</button>' : '')+
     ((S.myBills || []).some(x => x.id === id) ? '<button class="linkbtn" data-billdel="1" style="display:block;margin:12px auto 0;color:#a3401f">Delete this bill</button>' : ''));
@@ -1247,7 +1258,7 @@ function openAddBill(){
 }
 function saveAddBill(){
   const mk = billMk(), name = $('ab-name').value.trim(), a = num($('ab-amt').value), dd = parseInt($('ab-day').value, 10), group = $('ab-group').value;
-  if (!name) { toast('Give it a name'); return; } if (!isFinite(a) || a <= 0) { toast('Type an amount'); return; }
+  if (!name || !isFinite(a) || a <= 0) { toast('Add a name and an amount'); return; }
   const b = {id:'my' + uid(), name, amount:Math.round(a*100)/100, account:$('ab-paid').value, mine:true};
   if (dd >= 1 && dd <= 31) b.due = dd;
   if (group) b.group = group;
@@ -1290,6 +1301,7 @@ function openPayBill(b){
   $('pb-amt').addEventListener('input', upd); $('pb-refund').addEventListener('change', upd); upd();
 }
 function savePayBill(log){
+  wag();
   const mk = payingMk || monthKey(today()), b = effBills(mk).find(x => x.id === payingBill); if (!b) return closeEdit();
   const p = S.billsPaid[mk] = S.billsPaid[mk] || [];
   if (log) {
@@ -1389,13 +1401,13 @@ document.addEventListener('click', (ev) => {
     if (i < 0 && logsSpend(b)) return openPayBill(b);
     if (i >= 0) { const snap = snapMoney(), had = !!((S.billEntries || {})[mk] || {})[d.bill]; p.splice(i,1); unlogBill(mk, d.bill); save(); renderBudget();
       toast(had ? 'Unticked, logged spend removed' : 'Unticked', 'Undo', () => { restoreMoney(snap); renderBudget(); }); return; }
-    p.push(d.bill); save(); return renderBudget();
+    p.push(d.bill); wag(); save(); return renderBudget();
   }
   if (d.paybill) return savePayBill(true);
   if (d.payonly) return savePayBill(false);
   if (d.letgo) {
     const it = S.waitlist.find(x => x.id === d.letgo);
-    if (it) { S.entries.push({id:uid(), date:ymd(today()), type:'saved', amount:it.price, note:'Let go after 7 days: ' + it.name}); S.waitlist = S.waitlist.filter(x => x.id !== it.id); save(); toast('Not spent: +' + eur(it.price)); }
+    if (it) { S.entries.push({id:uid(), date:ymd(today()), type:'saved', amount:it.price, note:'Let go after 7 days: ' + it.name}); wag(); S.waitlist = S.waitlist.filter(x => x.id !== it.id); save(); toast('Not spent: +' + eur(it.price)); }
     return renderWait();
   }
   if (d.buy) {
@@ -1445,7 +1457,7 @@ $('sal-amt').addEventListener('input', renderSalaryOut);
 $('sal-cash').addEventListener('input', renderSalaryOut);
 $('r-add').addEventListener('click', () => {
   const n = $('r-name').value.trim(), a = num($('r-amt').value), f = $('r-from').value.trim();
-  if (!n || !isFinite(a) || a <= 0) { toast('Add what it\u2019s for and the amount'); return; }
+  if (!n || !isFinite(a) || a <= 0) { toast('Add a name and an amount'); return; }
   S.refunds = S.refunds || []; S.refunds.push({id:uid(), date:ymd(today()), name:n, from:f, expected:Math.round(a*100)/100, received:false, receivedAmount:null, receivedDate:''});
   save(); $('r-name').value=''; $('r-amt').value=''; $('r-from').value=''; renderBudget(); toast('Added. I\u2019ll keep an eye on it.');
 });
