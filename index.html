@@ -142,7 +142,7 @@ h2{scroll-margin-top:70px}
 .months .mb{width:22px;height:44px;border-radius:8px;background:var(--lav);display:flex;align-items:flex-end;overflow:hidden}.months .mb i{display:block;width:100%;background:var(--accent);border-radius:8px}
 .months button.on .mb i{background:var(--lav2)}
 .months b{font-size:16px;color:var(--ink)}
-.months .mbar{width:24px;height:44px;border-radius:9px;display:block}.months .mname{font-size:13px}
+.months .mbar{width:24px;height:44px;border-radius:9px;display:block}.months .mname{font-size:13px}.mpct{font-size:11px;font-weight:600;color:var(--lav2);margin-top:-3px}
 .msplit{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--caramel2)}.msplit .dot.bl{margin-left:4px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:999px;font-style:normal}.dot.ev{background:var(--lav2)}.dot.bl{background:#f4a9c6}
 .mkey{grid-column:1 / -1;display:flex;justify-content:center;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--caramel2);margin:2px 0 0}.mkey .dot.bl{margin-left:8px}.months small{font-size:11px;font-weight:600;color:#a0577a;margin-top:-2px}
@@ -484,9 +484,9 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 61;
+const APP_VERSION = 62;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
-const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
+const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule','income'];
 function mergeSetup(setup){
   const doneIds = (S.upcoming || []).filter(u => u.done).map(u => u.id);
   const paidIds = (S.cardBills || []).filter(b => b.paid).map(b => b.id);
@@ -946,6 +946,9 @@ function addCash(){
   $('cash-amt').value = ''; $('cash-note').value = '';
   toast(eur(amt) + ' added' + (cashTo === 'allowance' ? ' to this week' : cashTo ? ' to ' + pocketName(cashTo) : ''), 'Undo', () => { S.entries = S.entries.filter(x => x.id !== e.id); save(); });
 }
+// Which month a salary pays for: one that lands from the 20th on is for next month.
+function salaryMonth(d){ d = d || today(); return d.getDate() >= 20 ? monthKey(new Date(d.getFullYear(), d.getMonth() + 1, 1)) : monthKey(d); }
+function incomeFor(mk){ const v = (S.incomeByMonth || {})[mk]; return Number(v) > 0 ? Number(v) : (Number(S.income) > 0 ? Number(S.income) : 0); }
 function renderSalaryOut(){
   const sal = num($('sal-amt').value), cash = num($('sal-cash').value);
   if (!isFinite(sal) || sal <= 0) { $('sal-out').innerHTML = ''; return; }
@@ -1011,15 +1014,16 @@ function renderBudget(){
     const ms = [-2,-1,0].map(o => { const f = new Date(td.getFullYear(), td.getMonth() + o, 1), n = new Date(f.getFullYear(), f.getMonth()+1, 1);
       const inM = spendsIn(e => { const d = parseYmd(e.date); return d >= f && d < n && okCard(e); });
       return {o, f, ev: sum(inM.filter(e => !isBill(e))), bl: sum(inM.filter(isBill)), v: sum(inM.filter(passF))}; });
-    const mx = Math.max(1, ...ms.map(m => m.ev + m.bl));
+    const mx0 = Math.max(1, ...ms.map(m => m.ev + m.bl));
     const st = S.schedule && S.schedule.length ? [...S.schedule].sort((a,b) => a.from.localeCompare(b.from))[0].from.slice(0,7) : '';
     // One bar drawn as a single gradient (no inner pieces, so the rounded corners stay clean):
     // everyday at the bottom (deep lavender), bills on top (pink), the rest empty (light lavender).
-    $('b-months').innerHTML = ms.map(m => { const off = st && monthKey(m.f) < st, e = m.ev / mx * 100, b = (m.ev + m.bl) / mx * 100;
+    $('b-months').innerHTML = ms.map(m => { // Bar height = share of that month's salary (biggest month if no salary is known). Over 100% shows a full bar.
+      const inc = incomeFor(monthKey(m.f)), scale = inc || mx0, off = st && monthKey(m.f) < st, e = Math.min(100, m.ev / scale * 100), b = Math.min(100, (m.ev + m.bl) / scale * 100);
       return '<button role="tab" aria-selected="'+(m.o === BM)+'" class="'+(m.o === BM ? 'on' : '')+'" data-bmonth="'+m.o+'"'+(off ? ' disabled aria-label="Not tracked yet"' : ' aria-label="'+esc(m.f.toLocaleDateString('en-GB', {month:'long'}))+': '+eur(m.ev + m.bl)+' in total, '+eur(m.ev)+' everyday, '+eur(m.bl)+' bills"')+'>'+
         '<span class="mbar" style="background:linear-gradient(to top, var(--lav2) 0 '+e+'%, #f4a9c6 '+e+'% '+b+'%, var(--lav) '+b+'% 100%)"></span>'+
         '<span class="mname">'+esc(m.f.toLocaleDateString('en-GB', {month:'short'}))+'</span>'+
-        (off ? '<b>–</b>' : '<b>'+eur(m.ev + m.bl)+'</b><span class="msplit"><i class="dot ev"></i>'+shortEur(m.ev)+'<i class="dot bl"></i>'+shortEur(m.bl)+'</span>')+'</button>'; }).join('') +
+        (off ? '<b>–</b>' : '<b>'+eur(m.ev + m.bl)+'</b>'+(inc ? '<span class="mpct">'+Math.round((m.ev + m.bl) / inc * 100)+'% of salary</span>' : '')+'<span class="msplit"><i class="dot ev"></i>'+shortEur(m.ev)+'<i class="dot bl"></i>'+shortEur(m.bl)+'</span>')+'</button>'; }).join('') +
       '<p class="mkey"><i class="dot ev"></i>everyday <i class="dot bl"></i>bills</p>'; }
   const monthSpends = spendsIn(e => { const d = parseYmd(e.date); return d >= first && d < nextFirst; });
   let total = 0, spentAll = 0;
@@ -1576,6 +1580,8 @@ $('sh-ok').addEventListener('click', () => {
 $('sh-name').addEventListener('change', () => { const r = sheetRefund && S.refunds.find(x => x.id === sheetRefund); const v = $('sh-name').value.trim(); if (r && v) { r.name = v; save(); renderBudget(); } });
 $('sh-drop').addEventListener('click', () => { const r = S.refunds.find(x => x.id === sheetRefund); if (!r) return; const snap = snapMoney(); S.refunds = S.refunds.filter(x => x.id !== r.id); save(); closeSheet(); renderBudget(); toast(r.name + ' removed', 'Undo', () => { restoreMoney(snap); renderBudget(); }); });
 $('sal-amt').addEventListener('input', renderSalaryOut);
+// The salary you type is remembered as the income for the month it pays for (month tiles measure spending against it).
+$('sal-amt').addEventListener('change', () => { const v = num($('sal-amt').value); if (isFinite(v) && v > 0) { S.incomeByMonth = S.incomeByMonth || {}; const mk = salaryMonth(); S.incomeByMonth[mk] = Math.round(v*100)/100; save(); toast('Saved as your ' + new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)) - 1, 1).toLocaleDateString('en-GB', {month:'long'}) + ' income'); } });
 $('sal-cash').addEventListener('input', renderSalaryOut);
 $('cash-add').addEventListener('click', addCash);
 function renderTriggers(){ $('l-trig-opts').innerHTML = TRIGGERS.map(t => '<button class="pill'+(L.trigger === t ? ' on' : '')+'" data-trig="'+esc(t)+'">'+esc(t)+'</button>').join(''); }
