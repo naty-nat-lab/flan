@@ -479,7 +479,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 57;
+const APP_VERSION = 58;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -721,7 +721,10 @@ function billRows(mk){
   return effBills(mk).map(b => {
     const due = Number(b.due) || 0, paid = p.includes(b.id);
     const state = paid ? 'paid' : !due ? 'none' : due < day ? 'late' : due - day <= 3 ? 'soon' : 'later';
-    return Object.assign({}, b, {dueDay:due, paid, state});
+    // Once paid and logged, show what actually happened: the card and amount of the logged spend.
+    const eid = paid && ((S.billEntries || {})[mk] || {})[b.id], en = eid && S.entries.find(e => e.id === eid);
+    const real = en ? {account: en.paidWith || b.account, amount: en.amount} : {};
+    return Object.assign({}, b, real, {dueDay:due, paid, state});
   }).sort((a,b) => (a.dueDay || 99) - (b.dueDay || 99));
 }
 function flanSays(){
