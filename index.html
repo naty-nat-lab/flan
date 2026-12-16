@@ -479,7 +479,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 55;
+const APP_VERSION = 56;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -704,6 +704,7 @@ function effBills(mk){
     // A one-month change is a number (old: amount only) or {amount, name}
     const m1 = mo[b.id] == null ? null : (typeof mo[b.id] === 'object' ? mo[b.id] : {amount: mo[b.id]});
     if (m1 && m1.name) x.name = m1.name;
+    if (m1 && m1.account) x.account = m1.account;
     if (m1 && m1.amount != null) { x.amount = m1.amount; x.oneOff = true; }
     if (ed[b.id] && ed[b.id].amount != null && b.fullAmount != null) x.fullAmount = Math.round(b.fullAmount / b.amount * ed[b.id].amount * 100) / 100;
     if (m1 && m1.amount != null && b.fullAmount != null) x.fullAmount = Math.round(b.fullAmount / b.amount * m1.amount * 100) / 100;
@@ -1323,8 +1324,9 @@ function openEditBill(id){
   openEdit('<h2 style="margin-top:0">Edit bill</h2>'+
     '<label for="bb-name" style="margin-top:0">Name</label><input id="bb-name" value="'+esc(b.name)+'">'+
     '<div class="grid2"><div><label for="bb-amt">Amount (\u20ac)</label><input id="bb-amt" inputmode="decimal" value="'+b.amount+'"></div><div><label for="bb-day">Due day</label><input id="bb-day" inputmode="numeric" value="'+(b.dueDay||b.due||'')+'" placeholder="1\u201331"></div></div>'+
+    '<label for="bb-paid">Paid with</label><select id="bb-paid">'+opt(accounts().filter(a => !a.savings), b.account || (accounts().find(a => !a.savings) || {}).id)+'</select>'+
     '<label>Change it for</label><div class="grid2"><button class="pill on" id="bb-once" data-bbscope="once" style="margin:0">Just this month</button><button class="pill" id="bb-always" data-bbscope="always" style="margin:0">Every month</button></div>'+
-    '<p class="muted" style="margin-top:8px">\u201cJust this month\u201d changes the name and amount for this month only. The due day applies to every month. Your changes stay on this phone.</p>'+
+    '<p class="muted" style="margin-top:8px">\u201cJust this month\u201d changes the name, amount and card for this month only. The due day applies to every month. Your changes stay on this phone.</p>'+
     '<div class="grid2" style="margin-top:14px"><button class="ghost" data-editclose="1">Cancel</button><button data-billsave="1">Save</button></div>'+
     ((hasOne || hasEdit) ? '<button class="small ghost wide" data-billreset="1" style="margin-top:10px">Back to the planned amount</button>' : '')+
     ((S.myBills || []).some(x => x.id === id) ? '<button class="linkbtn" data-billdel="1" style="display:block;margin:12px auto 0;color:#a3401f">Delete this bill</button>' : ''));
@@ -1358,13 +1360,15 @@ function saveAddBill(){
 function saveEditBill(){
   const mk = editingBillMk || monthKey(today()), id = editingBill; const a = num($('bb-amt').value), dd = parseInt($('bb-day').value, 10);
   if (!isFinite(a) || a < 0) { toast('Type an amount'); return; }
+  const pw = $('bb-paid').value;
+  { const eid = ((S.billEntries || {})[mk] || {})[id], en = eid && S.entries.find(x => x.id === eid); if (en && pw) en.paidWith = pw; }
   const nm = ($('bb-name').value || '').trim(), base = Object.assign({}, S.bills.concat(S.myBills || []).find(x => x.id === id) || {}, (S.billEdits || {})[id] || {});
   if (billScope === 'once') {
     // Name and amount for this month only; the rest of the year keeps the usual ones.
-    S.billMonth = S.billMonth || {}; const one = {amount:Math.round(a*100)/100}; if (nm && nm !== base.name) one.name = nm;
+    S.billMonth = S.billMonth || {}; const one = {amount:Math.round(a*100)/100}; if (nm && nm !== base.name) one.name = nm; if (pw && pw !== base.account) one.account = pw;
     (S.billMonth[mk] = S.billMonth[mk] || {})[id] = one;
   } else {
-    S.billEdits = S.billEdits || {}; const ev = Object.assign(S.billEdits[id] || {}, {amount:Math.round(a*100)/100});
+    S.billEdits = S.billEdits || {}; const ev = Object.assign(S.billEdits[id] || {}, {amount:Math.round(a*100)/100}); if (pw) ev.account = pw;
     const orig = (S.bills.concat(S.myBills || []).find(x => x.id === id) || {}).name; if (nm) { if (nm === orig) delete ev.name; else ev.name = nm; }
     S.billEdits[id] = ev; if (S.billMonth && S.billMonth[mk]) delete S.billMonth[mk][id];
   }
@@ -1376,7 +1380,8 @@ let payingBill = null;
 let payingMk = '';
 function openPayBill(b){
   payingBill = b.id; payingMk = billMk();
-  const cur = monthKey(today()), pd = payingMk === cur ? ymd(today()) : (() => { const [y,m] = payingMk.split('-').map(Number); const last = new Date(y, m, 0).getDate(); return ymd(new Date(y, m-1, Math.min(Number(b.due) || last, last))); })();
+  // Default date: the due day if it has passed (most bills leave on their due day), otherwise today.
+  const cur = monthKey(today()), pd = payingMk === cur ? (Number(b.due) && Number(b.due) < today().getDate() ? ymd(new Date(today().getFullYear(), today().getMonth(), Number(b.due))) : ymd(today())) : (() => { const [y,m] = payingMk.split('-').map(Number); const last = new Date(y, m, 0).getDate(); return ymd(new Date(y, m-1, Math.min(Number(b.due) || last, last))); })();
   const rule = b.refundRule || 'none';
   openEdit('<h2 style="margin-top:0">Paid: '+esc(b.name)+'</h2>'+
     '<div class="grid2"><div><label for="pb-amt">Amount (\u20ac)</label><input id="pb-amt" inputmode="decimal" value="'+b.amount+'"></div><div><label for="pb-date">Date</label><input id="pb-date" type="date" value="'+pd+'"></div></div>'+
