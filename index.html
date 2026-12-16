@@ -376,10 +376,12 @@ button,.btn{font-weight:600}
 <div id="edit" class="sheet hidden"><div style="max-height:88vh;overflow:auto"><div id="edit-body"></div></div></div>
 <div id="sheet" class="sheet hidden"><div>
   <h2 id="sh-title" style="margin-top:0"></h2>
+  <div id="sh-name-wrap" class="hidden"><label for="sh-name" style="margin-top:0">What was it for?</label><input id="sh-name"></div>
   <label for="sh-amt">Amount (€)</label>
   <input id="sh-amt" inputmode="decimal" placeholder="0.00">
   <div id="sh-pocket-wrap" class="hidden"><label for="sh-pocket">Put it back in</label><select id="sh-pocket"></select><p class="muted" id="sh-hint" style="margin-top:6px"></p></div>
   <div class="grid2" style="margin-top:14px"><button class="ghost" id="sh-cancel">Cancel</button><button id="sh-ok">Add</button></div>
+  <button class="linkbtn hidden" id="sh-drop" style="display:block;margin:12px auto 0;color:#a3401f">Not getting this back · remove it</button>
 </div></div>
 
 <script>
@@ -446,7 +448,7 @@ const SYNC_KEY = 'flanSync.v1';
 function syncCfg(){ try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
 function setSyncCfg(c){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
 let syncTimer = null;
-const APP_VERSION = 50;
+const APP_VERSION = 51;
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('s-ver'); if (v) v.textContent = 'Flan version ' + APP_VERSION; });
 const PLAN_KEYS = ['partner','schedule','budgetsFrom','budgets','bills','cardBills','upcoming','wedding','accounts','pocketAccount','salarySplit','refundRules','defaultRefundRule'];
 function mergeSetup(setup){
@@ -502,6 +504,12 @@ function mergeSetup(setup){
     }
   }));
   // Entries Claude un-flags as slips: matched by date, amount and pocket.
+  // One-time clear-out of pending refunds: keep only those matching keep.name and logged on keep.entryDate.
+  (Array.isArray(setup.refundsDrop) ? setup.refundsDrop : []).filter(x => x && x.id && once('rdrop:', {id:x.id})).forEach(x => {
+    const kn = String((x.keep || {}).name || '').toLowerCase(), kd = (x.keep || {}).entryDate || '';
+    S.refunds = (S.refunds || []).filter(r => { if (r.received) return true; const e = S.entries.find(en => en.id === r.entryId);
+      return !!kn && String(r.name || '').toLowerCase().includes(kn) && !!e && (!kd || e.date === kd); });
+  });
   const unslip = (Array.isArray(setup.unslip) ? setup.unslip : []).filter(u => u && once('unslip:', u));
   unslip.forEach(u => S.entries.forEach(e => {
     if (e.slip && e.date === u.date && e.pocket === (u.pocket || '') && Math.abs(e.amount - Number(u.amount)) < 0.005) e.slip = false;
@@ -1094,13 +1102,16 @@ function renderTimeline(){
   const items = S.upcoming.slice().sort((a,b) => a.date.localeCompare(b.date));
   const od = items.filter(u => !isDone(u) && u.date < ymd(today()));
   $('t-all').classList.toggle('hidden', !od.length); $('t-all').textContent = '\u2713 Tick all ' + od.length + ' past items';
-  let lastMonth = '';
-  $('t-list').innerHTML = items.length ? items.map(u => {
-    const m = parseYmd(u.date).toLocaleDateString('en-GB', {month:'long', year:'numeric'});
-    const head = m !== lastMonth ? '<h2>'+m+'</h2>' : ''; lastMonth = m;
+  // To-do items first (by date, grouped by month); ticked ones folded away at the bottom.
+  const rowOf = (u) => {
     const dn = isDone(u), overdue = !dn && u.date < ymd(today());
-    return head + '<button class="check'+(dn?' done':'')+'" data-tl="'+u.id+'" style="'+(dn?'opacity:.55':'')+'"><span class="box">'+(dn?'\u2713':'')+'</span><span style="flex:1"><b style="font-weight:700">'+esc(u.name)+'</b><br><span class="muted">'+(overdue?'<b style="color:#b5651d">overdue</b> \u00b7 ':'')+shortDate(u.date)+(u.from?' \u00b7 '+esc(u.from):'')+'</span></span><span class="amt">'+(u.amount?eur(u.amount):'')+'</span></button>';
-  }).join('') : '<p class="muted">No timeline yet. Import your setup file in Settings.</p>';
+    return '<button class="check'+(dn?' done':'')+'" data-tl="'+u.id+'" style="'+(dn?'opacity:.55':'')+'"><span class="box">'+(dn?'\u2713':'')+'</span><span style="flex:1"><b style="font-weight:700">'+esc(u.name)+'</b><br><span class="muted">'+(overdue?'<b style="color:#b5651d">overdue</b> \u00b7 ':'')+shortDate(u.date)+(u.from?' \u00b7 '+esc(u.from):'')+'</span></span><span class="amt">'+(u.amount?eur(u.amount):'')+'</span></button>';
+  };
+  const list = (arr) => { let lastMonth = ''; return arr.map(u => { const m = parseYmd(u.date).toLocaleDateString('en-GB', {month:'long', year:'numeric'}); const head = m !== lastMonth ? '<h2>'+m+'</h2>' : ''; lastMonth = m; return head + rowOf(u); }).join(''); };
+  const todo = items.filter(u => !isDone(u)), done = items.filter(isDone);
+  $('t-list').innerHTML = items.length ? (todo.length ? list(todo) : '<p class="muted">Nothing left to tick. \ud83c\udf89</p>') +
+    (done.length ? '<details class="card fold" style="margin-top:16px"><summary><b>Done</b><span class="muted">'+done.length+' ticked</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>'+list(done.slice().reverse())+'</details>' : '')
+    : '<p class="muted">No timeline yet. Import your setup file in Settings.</p>';
 }
 function buildReport(period){
   const t = today(), mon = mondayOf(t);
@@ -1315,7 +1326,7 @@ function unlogBill(mk, id){
 }
 // ---------- pocket top-up sheet ----------
 let sheetPocket = null, sheetRefund = null;
-function openSheet(pid){ sheetPocket = pid; sheetRefund = null; $('sh-pocket-wrap').classList.add('hidden'); $('sh-ok').textContent = 'Add'; $('sh-title').textContent = 'Add money to ' + pocketName(pid); $('sh-amt').value=''; $('sheet').classList.remove('hidden'); setTimeout(()=>$('sh-amt').focus(), 50); }
+function openSheet(pid){ sheetPocket = pid; sheetRefund = null; $('sh-pocket-wrap').classList.add('hidden'); $('sh-name-wrap').classList.add('hidden'); $('sh-drop').classList.add('hidden'); $('sh-ok').textContent = 'Add'; $('sh-title').textContent = 'Add money to ' + pocketName(pid); $('sh-amt').value=''; $('sheet').classList.remove('hidden'); setTimeout(()=>$('sh-amt').focus(), 50); }
 function closeSheet(){ $('sheet').classList.add('hidden'); }
 
 // ---------- navigation ----------
@@ -1410,7 +1421,7 @@ $('w-mode-walk').addEventListener('click', () => { W.mode='walk'; renderWait(); 
 $('w-add').addEventListener('click', addWait);
 $('sh-cancel').addEventListener('click', closeSheet);
 $('edit').addEventListener('click', (ev) => { if (ev.target.id === 'edit') closeEdit(); });
-function openRefundSheet(id){ const r = S.refunds.find(x => x.id === id); if (!r) return; sheetRefund = id; sheetPocket = null; $('sh-title').textContent = 'How much came back for ' + r.name + '?'; $('sh-ok').textContent = 'Got it'; $('sh-amt').value = r.expected || '';
+function openRefundSheet(id){ const r = S.refunds.find(x => x.id === id); if (!r) return; sheetRefund = id; sheetPocket = null; $('sh-title').textContent = 'Money coming back'; $('sh-name-wrap').classList.remove('hidden'); $('sh-name').value = r.name || ''; $('sh-drop').classList.remove('hidden'); $('sh-ok').textContent = 'It came back'; $('sh-amt').value = r.expected || '';
   $('sh-pocket-wrap').classList.remove('hidden');
   $('sh-pocket').innerHTML = POCKETS.filter(p => p.id !== 'allowance').map(p => '<option value="'+p.id+'"'+((r.pocket || 'health') === p.id ? ' selected' : '')+'>'+esc(p.name)+' pocket</option>').join('') + '<option value="">Not a pocket (leave it on the account)</option>';
   $('sh-hint').textContent = 'Flan adds it to the pocket here. In your bank, move it there too.';
@@ -1420,12 +1431,16 @@ $('sh-ok').addEventListener('click', () => {
   if (!isFinite(a) || a <= 0) { toast('Type an amount'); return; }
   if (sheetRefund) {
     const r = S.refunds.find(x => x.id === sheetRefund), pk = $('sh-pocket').value, amt = Math.round(a*100)/100;
+    if (r && $('sh-name').value.trim()) r.name = $('sh-name').value.trim();
     if (r) { r.received = true; r.receivedAmount = amt; r.receivedDate = ymd(today()); r.into = pk; if (pk) { const dep = {id:uid(), date:ymd(today()), type:'deposit', amount:amt, pocket:pk, note:'Refund: ' + r.name + (r.from ? ' (' + r.from + ')' : '')}; S.entries.push(dep); r.depositId = dep.id; } }
     save(); closeSheet(); renderBudget(); toast(pk ? '+' + eur(amt) + ' into ' + pocketName(pk) + '. Move it there in your bank too.' : '+' + eur(amt) + ' back. It stays on the account.'); return;
   }
   S.entries.push({id:uid(), date:ymd(today()), type:'deposit', amount:Math.round(a*100)/100, pocket:sheetPocket});
   save(); closeSheet(); renderHome();
 });
+// Rename a refund without marking it received (blur of the name field), or drop it.
+$('sh-name').addEventListener('change', () => { const r = sheetRefund && S.refunds.find(x => x.id === sheetRefund); const v = $('sh-name').value.trim(); if (r && v) { r.name = v; save(); renderBudget(); } });
+$('sh-drop').addEventListener('click', () => { const r = S.refunds.find(x => x.id === sheetRefund); if (!r) return; const snap = snapMoney(); S.refunds = S.refunds.filter(x => x.id !== r.id); save(); closeSheet(); renderBudget(); toast(r.name + ' removed', 'Undo', () => { restoreMoney(snap); renderBudget(); }); });
 $('sal-amt').addEventListener('input', renderSalaryOut);
 $('sal-cash').addEventListener('input', renderSalaryOut);
 $('r-add').addEventListener('click', () => {
